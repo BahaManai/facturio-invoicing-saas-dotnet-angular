@@ -1,0 +1,9 @@
+@Facturio_HostAddress = http://localhost:5080
+
+GET {{Facturio_HostAddress}}/health
+Accept: text/plain
+
+###
+
+GET {{Facturio_HostAddress}}/api/ping
+Accept: application/json

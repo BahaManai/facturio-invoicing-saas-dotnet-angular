@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: facturio-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-facturio_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-facturio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-facturio_dev_pwd}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - facturio_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-facturio} -d ${POSTGRES_DB:-facturio_dev}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: facturio-mailpit
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
+volumes:
+  facturio_pgdata:

@@ -1,0 +1,66 @@
+# ==============================================================================
+# Facturio — .gitignore (100% From Scratch : .NET 10 + Angular + Docker)
+# ==============================================================================
+
+# Dossier local des dépôts de référence (NE JAMAIS COMMITER DANS FACTURIO)
+Reference projet .Net/
+docs/
+# Secrets & variables locales
+.env
+.env.local
+.env.*.local
+**/appsettings.Development.local.json
+**/appsettings.Local.json
+
+# ==============================================================================
+# .NET / C# / Visual Studio / Rider
+# ==============================================================================
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+TestResults/
+coverage/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+.vs/
+.idea/
+*.DotSettings.user
+
+# ==============================================================================
+# Angular / Node.js / TypeScript
+# ==============================================================================
+**/node_modules/
+**/dist/
+**/.angular/
+**/.cache/
+**/.nx/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+*.tsbuildinfo
+
+# ==============================================================================
+# OS & Éditeurs
+# ==============================================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
