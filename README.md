@@ -8,7 +8,7 @@ Plateforme SaaS B2B Multi-Tenant de **Facturation, Devis & Relances Clients** co
 Facturio/
 ├── backend/                  # Solution .NET 10 (Domain, Application, Infrastructure, Api + Tests xUnit)
 ├── frontend/                 # Application SPA Angular 21 (Standalone)
-└── docker-compose.yml        # PostgreSQL 17 (port 5433) + Mailpit (SMTP 1025 / UI 8025)
+└── docker-compose.yml        # PostgreSQL 17 (port 5434) + Mailpit (SMTP 1025 / UI 8025)
 ```
 
 ## Démarrage rapide (développement local)
@@ -17,7 +17,7 @@ Facturio/
 ```powershell
 docker compose up -d
 ```
-- **PostgreSQL 17** : `localhost:5433` (base `facturio_dev`)
+- **PostgreSQL 17** : `localhost:5434` (base `facturio_dev`)
 - **Mailpit Web UI** (prévisualisation des e-mails locaux) : `http://localhost:8025`
 
 ### 2. Backend (.NET 10)

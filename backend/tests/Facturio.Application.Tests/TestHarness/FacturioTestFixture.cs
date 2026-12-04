@@ -1,0 +1,84 @@
+using Facturio.Application.Common.Interfaces;
+using Facturio.Domain.Enums;
+using Facturio.Infrastructure.Persistence;
+using Facturio.Infrastructure.Persistence.Interceptors;
+using Facturio.Infrastructure.Security;
+using Facturio.Infrastructure.Services;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace Facturio.Application.Tests.TestHarness;
+
+public sealed class MutableTestCurrentUserService : ICurrentUserService, ITenantContext
+{
+    public Guid? UserId { get; set; }
+    public Guid? TenantId { get; set; }
+    public UserRole? Role { get; set; }
+    public bool IsAuthenticated => UserId.HasValue;
+
+    public void SetContext(Guid? tenantId, Guid? userId = null, UserRole? role = UserRole.TenantAdmin)
+    {
+        TenantId = tenantId;
+        UserId = userId;
+        Role = role;
+    }
+
+    public void Clear()
+    {
+        TenantId = null;
+        UserId = null;
+        Role = null;
+    }
+}
+
+public sealed class FakeDateTimeProvider : IDateTimeProvider
+{
+    public DateTimeOffset UtcNow { get; set; } = new(2026, 12, 4, 20, 0, 0, TimeSpan.Zero);
+}
+
+public sealed class FacturioTestFixture : IDisposable
+{
+    private readonly SqliteConnection _connection;
+
+    public MutableTestCurrentUserService CurrentUser { get; } = new();
+    public FakeDateTimeProvider Clock { get; } = new();
+    public IPasswordHasher PasswordHasher { get; } = new PasswordHasherService();
+    public IJwtTokenGenerator JwtTokenGenerator { get; }
+    public FacturioDbContext DbContext { get; }
+    public IAuditService AuditService { get; }
+
+    public FacturioTestFixture()
+    {
+        _connection = new SqliteConnection("DataSource=:memory:");
+        _connection.Open();
+
+        JwtTokenGenerator = new JwtTokenGenerator(
+            Options.Create(new JwtOptions
+            {
+                Issuer = "Facturio.Tests",
+                Audience = "Facturio.Tests",
+                SecretKey = "Unit-Test-Secret-Key-At-Least-32-Characters-Long!!",
+                AccessTokenMinutes = 30,
+                RefreshTokenDays = 7
+            }),
+            Clock);
+
+        var interceptor = new AuditableAndTenantSaveChangesInterceptor(CurrentUser, Clock);
+        var options = new DbContextOptionsBuilder<FacturioDbContext>()
+            .UseSqlite(_connection)
+            .AddInterceptors(interceptor)
+            .Options;
+
+        DbContext = new FacturioDbContext(options, CurrentUser);
+        DbContext.Database.EnsureCreated();
+
+        AuditService = new AuditService(DbContext, Clock);
+    }
+
+    public void Dispose()
+    {
+        DbContext.Dispose();
+        _connection.Dispose();
+    }
+}
