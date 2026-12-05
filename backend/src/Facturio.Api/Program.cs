@@ -1,7 +1,9 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using Facturio.Api.Hubs;
 using Facturio.Api.Middleware;
 using Facturio.Application;
+using Facturio.Application.Common.Interfaces;
 using Facturio.Infrastructure;
 using Facturio.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -23,6 +25,8 @@ builder.Services.AddControllers()
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
+builder.Services.AddSignalR();
+builder.Services.AddScoped<ITenantNotificationService, SignalRTenantNotificationService>();
 builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer((document, _, _) =>
@@ -79,6 +83,20 @@ builder.Services
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30)
         };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+                var path = context.HttpContext.Request.Path;
+                if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs"))
+                {
+                    context.Token = accessToken;
+                }
+                return Task.CompletedTask;
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -111,5 +129,6 @@ app.MapGet("/api/ping", () => Results.Ok(new
 }));
 
 app.MapControllers();
+app.MapHub<NotificationsHub>("/hubs/notifications");
 
 app.Run();

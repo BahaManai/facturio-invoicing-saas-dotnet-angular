@@ -61,6 +61,20 @@ public sealed class FallbackTestAiService : IAiService
         => Task.FromResult(FallbackReminderTemplateGenerator.Generate(context));
 }
 
+public sealed class FakeTenantNotificationService : ITenantNotificationService
+{
+    public List<(Guid TenantId, TenantNotificationEvent Event)> Notifications { get; } = [];
+
+    public Task NotifyTenantAsync(
+        Guid tenantId,
+        TenantNotificationEvent notification,
+        CancellationToken cancellationToken = default)
+    {
+        Notifications.Add((tenantId, notification));
+        return Task.CompletedTask;
+    }
+}
+
 public sealed class FacturioTestFixture : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -76,6 +90,7 @@ public sealed class FacturioTestFixture : IDisposable
     public IPdfDocumentGenerator PdfGenerator { get; } = new QuestPdfDocumentGenerator();
     public FakeEmailService EmailService { get; } = new();
     public IAiService AiService { get; } = new FallbackTestAiService();
+    public FakeTenantNotificationService NotificationService { get; } = new();
     public IOverdueInvoiceScanner OverdueScanner { get; }
 
     public FacturioTestFixture()
