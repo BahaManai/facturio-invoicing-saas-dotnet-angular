@@ -133,7 +133,7 @@ export class LoginComponent {
     this.authService.login(this.form.getRawValue()).subscribe({
       next: () => {
         this.loading.set(false);
-        void this.router.navigateByUrl('/app/clients');
+        void this.router.navigateByUrl('/app/dashboard');
       },
       error: (err) => {
         this.loading.set(false);

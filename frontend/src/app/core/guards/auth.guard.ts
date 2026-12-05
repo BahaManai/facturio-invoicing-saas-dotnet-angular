@@ -21,5 +21,5 @@ export const guestGuard: CanActivateFn = () => {
     return true;
   }
 
-  return router.createUrlTree(['/app/clients']);
+  return router.createUrlTree(['/app/dashboard']);
 };
