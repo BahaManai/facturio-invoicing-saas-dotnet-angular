@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.AddSingleton<IPasswordHasher, PasswordHasherService>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddSingleton<IPublicTokenGenerator, PublicTokenGenerator>();
 
         services.AddScoped<HttpContextCurrentUserService>();
         services.AddScoped<ICurrentUserService>(sp => sp.GetRequiredService<HttpContextCurrentUserService>());
@@ -43,6 +44,7 @@ public static class DependencyInjection
 
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<FacturioDbContext>());
         services.AddScoped<IAuditService, AuditService>();
+        services.AddScoped<IDocumentNumberGenerator, DocumentNumberGenerator>();
 
         return services;
     }

@@ -18,12 +18,37 @@ public class FacturioDbContext(
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Client> Clients => Set<Client>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<CatalogItem> CatalogItems => Set<CatalogItem>();
+    public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();
+    public DbSet<Quote> Quotes => Set<Quote>();
+    public DbSet<QuoteItem> QuoteItems => Set<QuoteItem>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InvoiceItem> InvoiceItems => Set<InvoiceItem>();
+    public DbSet<Payment> Payments => Set<Payment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FacturioDbContext).Assembly);
+        ConfigureProviderSpecificConcurrency(modelBuilder);
         ApplyGlobalQueryFilters(modelBuilder);
+    }
+
+    private void ConfigureProviderSpecificConcurrency(ModelBuilder modelBuilder)
+    {
+        if (Database.IsNpgsql())
+        {
+            modelBuilder.Entity<Invoice>()
+                .Property(i => i.RowVersion)
+                .IsRowVersion();
+        }
+        else
+        {
+            modelBuilder.Entity<Invoice>()
+                .Property(i => i.RowVersion)
+                .IsConcurrencyToken()
+                .HasDefaultValue(0u);
+        }
     }
 
     private void ApplyGlobalQueryFilters(ModelBuilder modelBuilder)

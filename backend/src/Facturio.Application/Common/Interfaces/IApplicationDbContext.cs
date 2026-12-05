@@ -10,6 +10,13 @@ public interface IApplicationDbContext
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<Client> Clients { get; }
     DbSet<AuditLog> AuditLogs { get; }
+    DbSet<CatalogItem> CatalogItems { get; }
+    DbSet<DocumentSequence> DocumentSequences { get; }
+    DbSet<Quote> Quotes { get; }
+    DbSet<QuoteItem> QuoteItems { get; }
+    DbSet<Invoice> Invoices { get; }
+    DbSet<InvoiceItem> InvoiceItems { get; }
+    DbSet<Payment> Payments { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

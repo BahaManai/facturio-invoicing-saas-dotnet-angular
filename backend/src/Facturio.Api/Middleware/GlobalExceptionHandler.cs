@@ -2,6 +2,7 @@ using Facturio.Application.Common.Exceptions;
 using Facturio.Domain.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Facturio.Api.Middleware;
 
@@ -49,6 +50,13 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
                 Status = StatusCodes.Status409Conflict,
                 Title = "Conflit",
                 Detail = conflictEx.Message,
+                Instance = httpContext.Request.Path
+            },
+            DbUpdateConcurrencyException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Conflit de concurrence",
+                Detail = "La ressource a été modifiée simultanément par une autre opération. Veuillez recharger et réessayer.",
                 Instance = httpContext.Request.Path
             },
             DomainException domainEx => new ProblemDetails
