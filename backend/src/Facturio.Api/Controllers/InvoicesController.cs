@@ -2,9 +2,11 @@ using Facturio.Application.Common.Models;
 using Facturio.Application.Features.Invoices.Commands.CancelInvoice;
 using Facturio.Application.Features.Invoices.Commands.CreateInvoice;
 using Facturio.Application.Features.Invoices.Commands.IssueInvoice;
+using Facturio.Application.Features.Invoices.Commands.SendInvoiceEmail;
 using Facturio.Application.Features.Invoices.Commands.UpdateInvoice;
 using Facturio.Application.Features.Invoices.Dtos;
 using Facturio.Application.Features.Invoices.Queries.GetInvoiceById;
+using Facturio.Application.Features.Invoices.Queries.GetInvoicePdf;
 using Facturio.Application.Features.Invoices.Queries.GetInvoices;
 using Facturio.Application.Features.Payments.Commands.RecordPayment;
 using Facturio.Application.Features.Payments.Queries.GetInvoicePayments;
@@ -46,6 +48,29 @@ public sealed class InvoicesController(ISender sender) : ControllerBase
     {
         var result = await sender.Send(new GetInvoiceByIdQuery(id), cancellationToken);
         return Ok(result);
+    }
+
+    [HttpGet("{id:guid}/pdf")]
+    [Produces("application/pdf")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DownloadPdf(Guid id, CancellationToken cancellationToken)
+    {
+        var pdf = await sender.Send(new GetInvoicePdfQuery(id), cancellationToken);
+        return File(pdf.Content, pdf.ContentType, pdf.FileName);
+    }
+
+    [HttpPost("{id:guid}/send-email")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> SendEmail(
+        Guid id,
+        [FromBody] SendInvoiceEmailRequest? request,
+        CancellationToken cancellationToken)
+    {
+        await sender.Send(new SendInvoiceEmailCommand(id, request?.CustomMessage), cancellationToken);
+        return NoContent();
     }
 
     [HttpPost]
@@ -153,3 +178,5 @@ public sealed record RecordPaymentRequest(
     PaymentMethod Method,
     string? Reference = null,
     string? Notes = null);
+
+public sealed record SendInvoiceEmailRequest(string? CustomMessage = null);

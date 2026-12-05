@@ -19,6 +19,7 @@ using Facturio.Application.Features.Quotes.Queries.GetQuoteById;
 using Facturio.Application.Tests.TestHarness;
 using Facturio.Domain.Enums;
 using Facturio.Domain.Exceptions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Facturio.Application.Tests.Invoicing;
@@ -94,10 +95,13 @@ public sealed class InvoicingWorkflowAndIsolationTests
         // 4. Envoyer -> Accepter -> Convertir en Facture brouillon
         var sent = await new SendQuoteCommandHandler(
                 fixture.DbContext, fixture.CurrentUser, fixture.CurrentUser,
-                fixture.PublicTokenGenerator, fixture.Clock, fixture.AuditService)
+                fixture.PublicTokenGenerator, fixture.Clock, fixture.PdfGenerator,
+                fixture.EmailService, fixture.AuditService, NullLogger<SendQuoteCommandHandler>.Instance)
             .Handle(new SendQuoteCommand(quote.Id), CancellationToken.None);
         Assert.Equal(QuoteStatus.Sent, sent.Status);
         Assert.False(string.IsNullOrWhiteSpace(sent.PublicToken));
+        Assert.Single(fixture.EmailService.SentMessages);
+        Assert.Single(fixture.EmailService.SentMessages[0].Attachments!);
 
         var accepted = await new AcceptQuoteCommandHandler(
                 fixture.DbContext, fixture.CurrentUser, fixture.CurrentUser, fixture.Clock, fixture.AuditService)

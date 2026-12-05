@@ -8,6 +8,7 @@ using Facturio.Application.Features.Quotes.Commands.SendQuote;
 using Facturio.Application.Features.Quotes.Commands.UpdateQuote;
 using Facturio.Application.Features.Quotes.Dtos;
 using Facturio.Application.Features.Quotes.Queries.GetQuoteById;
+using Facturio.Application.Features.Quotes.Queries.GetQuotePdf;
 using Facturio.Application.Features.Quotes.Queries.GetQuotes;
 using Facturio.Domain.Enums;
 using MediatR;
@@ -44,6 +45,16 @@ public sealed class QuotesController(ISender sender) : ControllerBase
     {
         var result = await sender.Send(new GetQuoteByIdQuery(id), cancellationToken);
         return Ok(result);
+    }
+
+    [HttpGet("{id:guid}/pdf")]
+    [Produces("application/pdf")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DownloadPdf(Guid id, CancellationToken cancellationToken)
+    {
+        var pdf = await sender.Send(new GetQuotePdfQuery(id), cancellationToken);
+        return File(pdf.Content, pdf.ContentType, pdf.FileName);
     }
 
     [HttpPost]

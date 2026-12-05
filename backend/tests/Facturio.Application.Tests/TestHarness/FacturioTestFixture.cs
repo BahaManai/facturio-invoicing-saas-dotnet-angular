@@ -4,6 +4,7 @@ using Facturio.Infrastructure.Persistence;
 using Facturio.Infrastructure.Persistence.Interceptors;
 using Facturio.Infrastructure.Security;
 using Facturio.Infrastructure.Services;
+using Facturio.Infrastructure.Services.Pdf;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -37,6 +38,18 @@ public sealed class FakeDateTimeProvider : IDateTimeProvider
     public DateTimeOffset UtcNow { get; set; } = new(2026, 12, 4, 20, 0, 0, TimeSpan.Zero);
 }
 
+public sealed class FakeEmailService : IEmailService
+{
+    public string PublicPortalBaseUrl => "http://localhost:4200/portal";
+    public List<EmailMessage> SentMessages { get; } = [];
+
+    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
+    {
+        SentMessages.Add(message);
+        return Task.CompletedTask;
+    }
+}
+
 public sealed class FacturioTestFixture : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -49,6 +62,8 @@ public sealed class FacturioTestFixture : IDisposable
     public IAuditService AuditService { get; }
     public IDocumentNumberGenerator DocumentNumberGenerator { get; }
     public IPublicTokenGenerator PublicTokenGenerator { get; } = new PublicTokenGenerator();
+    public IPdfDocumentGenerator PdfGenerator { get; } = new QuestPdfDocumentGenerator();
+    public FakeEmailService EmailService { get; } = new();
 
     public FacturioTestFixture()
     {

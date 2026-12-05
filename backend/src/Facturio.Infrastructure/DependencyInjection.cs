@@ -3,6 +3,8 @@ using Facturio.Infrastructure.Persistence;
 using Facturio.Infrastructure.Persistence.Interceptors;
 using Facturio.Infrastructure.Security;
 using Facturio.Infrastructure.Services;
+using Facturio.Infrastructure.Services.Email;
+using Facturio.Infrastructure.Services.Pdf;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,11 +20,14 @@ public static class DependencyInjection
         services.AddHttpContextAccessor();
 
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
 
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.AddSingleton<IPasswordHasher, PasswordHasherService>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddSingleton<IPublicTokenGenerator, PublicTokenGenerator>();
+        services.AddSingleton<IPdfDocumentGenerator, QuestPdfDocumentGenerator>();
+        services.AddScoped<IEmailService, MailKitEmailService>();
 
         services.AddScoped<HttpContextCurrentUserService>();
         services.AddScoped<ICurrentUserService>(sp => sp.GetRequiredService<HttpContextCurrentUserService>());
