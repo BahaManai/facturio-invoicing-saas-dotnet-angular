@@ -47,6 +47,8 @@ public sealed class FacturioTestFixture : IDisposable
     public IJwtTokenGenerator JwtTokenGenerator { get; }
     public FacturioDbContext DbContext { get; }
     public IAuditService AuditService { get; }
+    public IDocumentNumberGenerator DocumentNumberGenerator { get; }
+    public IPublicTokenGenerator PublicTokenGenerator { get; } = new PublicTokenGenerator();
 
     public FacturioTestFixture()
     {
@@ -74,6 +76,7 @@ public sealed class FacturioTestFixture : IDisposable
         DbContext.Database.EnsureCreated();
 
         AuditService = new AuditService(DbContext, Clock);
+        DocumentNumberGenerator = new DocumentNumberGenerator(DbContext);
     }
 
     public void Dispose()
