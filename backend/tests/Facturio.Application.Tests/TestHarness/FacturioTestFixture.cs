@@ -4,9 +4,12 @@ using Facturio.Infrastructure.Persistence;
 using Facturio.Infrastructure.Persistence.Interceptors;
 using Facturio.Infrastructure.Security;
 using Facturio.Infrastructure.Services;
+using Facturio.Infrastructure.Services.Ai;
+using Facturio.Infrastructure.Services.Jobs;
 using Facturio.Infrastructure.Services.Pdf;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace Facturio.Application.Tests.TestHarness;
@@ -50,6 +53,14 @@ public sealed class FakeEmailService : IEmailService
     }
 }
 
+public sealed class FallbackTestAiService : IAiService
+{
+    public Task<GeneratedReminderResult> GenerateReminderDraftAsync(
+        ReminderGenerationContext context,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult(FallbackReminderTemplateGenerator.Generate(context));
+}
+
 public sealed class FacturioTestFixture : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -64,6 +75,8 @@ public sealed class FacturioTestFixture : IDisposable
     public IPublicTokenGenerator PublicTokenGenerator { get; } = new PublicTokenGenerator();
     public IPdfDocumentGenerator PdfGenerator { get; } = new QuestPdfDocumentGenerator();
     public FakeEmailService EmailService { get; } = new();
+    public IAiService AiService { get; } = new FallbackTestAiService();
+    public IOverdueInvoiceScanner OverdueScanner { get; }
 
     public FacturioTestFixture()
     {
@@ -92,6 +105,8 @@ public sealed class FacturioTestFixture : IDisposable
 
         AuditService = new AuditService(DbContext, Clock);
         DocumentNumberGenerator = new DocumentNumberGenerator(DbContext);
+        OverdueScanner = new OverdueInvoiceScanner(
+            DbContext, AiService, EmailService, Clock, NullLogger<OverdueInvoiceScanner>.Instance);
     }
 
     public void Dispose()

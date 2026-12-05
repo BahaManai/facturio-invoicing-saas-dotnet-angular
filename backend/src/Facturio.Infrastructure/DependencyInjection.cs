@@ -3,7 +3,9 @@ using Facturio.Infrastructure.Persistence;
 using Facturio.Infrastructure.Persistence.Interceptors;
 using Facturio.Infrastructure.Security;
 using Facturio.Infrastructure.Services;
+using Facturio.Infrastructure.Services.Ai;
 using Facturio.Infrastructure.Services.Email;
+using Facturio.Infrastructure.Services.Jobs;
 using Facturio.Infrastructure.Services.Pdf;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -21,6 +23,10 @@ public static class DependencyInjection
 
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
+        services.Configure<AiOptions>(configuration.GetSection(AiOptions.SectionName));
+        services.Configure<BackgroundJobsOptions>(configuration.GetSection(BackgroundJobsOptions.SectionName));
+
+        services.AddHttpClient(HybridAiService.HttpClientName);
 
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.AddSingleton<IPasswordHasher, PasswordHasherService>();
@@ -28,6 +34,9 @@ public static class DependencyInjection
         services.AddSingleton<IPublicTokenGenerator, PublicTokenGenerator>();
         services.AddSingleton<IPdfDocumentGenerator, QuestPdfDocumentGenerator>();
         services.AddScoped<IEmailService, MailKitEmailService>();
+        services.AddScoped<IAiService, HybridAiService>();
+        services.AddScoped<IOverdueInvoiceScanner, OverdueInvoiceScanner>();
+        services.AddHostedService<OverdueDetectionBackgroundService>();
 
         services.AddScoped<HttpContextCurrentUserService>();
         services.AddScoped<ICurrentUserService>(sp => sp.GetRequiredService<HttpContextCurrentUserService>());

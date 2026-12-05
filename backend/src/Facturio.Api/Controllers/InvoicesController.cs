@@ -10,6 +10,8 @@ using Facturio.Application.Features.Invoices.Queries.GetInvoicePdf;
 using Facturio.Application.Features.Invoices.Queries.GetInvoices;
 using Facturio.Application.Features.Payments.Commands.RecordPayment;
 using Facturio.Application.Features.Payments.Queries.GetInvoicePayments;
+using Facturio.Application.Features.Reminders.Commands.GenerateReminder;
+using Facturio.Application.Features.Reminders.Dtos;
 using Facturio.Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -161,6 +163,19 @@ public sealed class InvoicesController(ISender sender) : ControllerBase
         var result = await sender.Send(command, cancellationToken);
         return Created($"/api/invoices/{id}/payments", result);
     }
+
+    [HttpPost("{id:guid}/reminders/generate")]
+    [ProducesResponseType(typeof(ReminderDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ReminderDto>> GenerateReminder(
+        Guid id,
+        [FromBody] GenerateReminderRequest? request,
+        CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GenerateReminderCommand(id, request?.Level), cancellationToken);
+        return Created($"/api/reminders/{result.Id}", result);
+    }
 }
 
 public sealed record UpdateInvoiceRequest(
@@ -180,3 +195,5 @@ public sealed record RecordPaymentRequest(
     string? Notes = null);
 
 public sealed record SendInvoiceEmailRequest(string? CustomMessage = null);
+
+public sealed record GenerateReminderRequest(ReminderLevel? Level = null);
