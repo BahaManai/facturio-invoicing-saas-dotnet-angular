@@ -94,6 +94,28 @@ import { extractApiErrorMessage } from '../../../core/models/api.models';
             </button>
           </form>
 
+          <div class="mt-6 pt-5 border-t border-slate-100 space-y-2.5">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-center">
+              Comptes de démonstration Multi-Tenant
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                (click)="fillDemo('admin@atlas-digital.tn')"
+                class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700 transition-colors cursor-pointer"
+              >
+                Atlas Digital (TND)
+              </button>
+              <button
+                type="button"
+                (click)="fillDemo('admin@nova-conseil.fr')"
+                class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700 transition-colors cursor-pointer"
+              >
+                Nova Conseil (EUR)
+              </button>
+            </div>
+          </div>
+
           <p class="mt-6 text-center text-sm text-slate-600">
             Nouvelle entreprise sur Facturio ?
             <a routerLink="/register" class="font-semibold text-indigo-600 hover:text-indigo-500">
@@ -123,6 +145,14 @@ export class LoginComponent {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
   });
+
+  protected fillDemo(email: string): void {
+    this.form.setValue({
+      email,
+      password: 'Facturio2026',
+    });
+    this.errorMessage.set(null);
+  }
 
   protected onSubmit(): void {
     if (this.form.invalid || this.loading()) return;

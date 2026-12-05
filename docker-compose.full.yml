@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: facturio-full-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-facturio_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-facturio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-facturio_dev_pwd}
+    ports:
+      - "${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - facturio_full_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-facturio} -d ${POSTGRES_DB:-facturio_dev}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: facturio-full-mailpit
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: facturio-full-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-facturio_dev};Username=${POSTGRES_USER:-facturio};Password=${POSTGRES_PASSWORD:-facturio_dev_pwd}
+      Jwt__Issuer: Facturio.Api
+      Jwt__Audience: Facturio.Web
+      Jwt__SecretKey: ${JWT_SECRET_KEY:-Facturio-Docker-Demo-Secret-Key-Change-In-Prod-2026-32B!}
+      Jwt__AccessTokenMinutes: 30
+      Jwt__RefreshTokenDays: 7
+      Smtp__Enabled: "true"
+      Smtp__Host: mailpit
+      Smtp__Port: 1025
+      Smtp__UseSsl: "false"
+      Smtp__SenderEmail: no-reply@facturio.local
+      Smtp__SenderName: Facturio
+      Smtp__PublicPortalBaseUrl: http://localhost:4200/portal
+      Database__ApplyMigrationsOnStartup: "true"
+      Database__SeedDemoData: "true"
+      Cors__AllowedOrigins__0: http://localhost:4200
+    ports:
+      - "5080:8080"
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: facturio-full-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "4200:80"
+
+volumes:
+  facturio_full_pgdata:

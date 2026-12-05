@@ -15,6 +15,20 @@ export const routes: Routes = [
       import('./features/auth/register/register.component').then((m) => m.RegisterComponent),
   },
   {
+    path: 'portal/quotes/:token',
+    loadComponent: () =>
+      import('./features/public-portal/public-quote-page.component').then(
+        (m) => m.PublicQuotePageComponent,
+      ),
+  },
+  {
+    path: 'portal/invoices/:token',
+    loadComponent: () =>
+      import('./features/public-portal/public-invoice-page.component').then(
+        (m) => m.PublicInvoicePageComponent,
+      ),
+  },
+  {
     path: 'app',
     canActivate: [authGuard],
     loadComponent: () =>
@@ -88,26 +102,16 @@ export const routes: Routes = [
       {
         path: 'reminders',
         loadComponent: () =>
-          import('./shared/components/coming-soon-page.component').then(
-            (m) => m.ComingSoonPageComponent,
+          import('./features/reminders/reminders-page.component').then(
+            (m) => m.RemindersPageComponent,
           ),
-        data: {
-          title: 'Module Relances IA (Bloc 3 du Sprint 4)',
-          description:
-            'La détection des impayés, l’édition et l’envoi des relances graduées (J+3 / J+15 / J+30) arrivent au Bloc 3.',
-        },
       },
       {
         path: 'settings',
         loadComponent: () =>
-          import('./shared/components/coming-soon-page.component').then(
-            (m) => m.ComingSoonPageComponent,
+          import('./features/settings/settings-page.component').then(
+            (m) => m.SettingsPageComponent,
           ),
-        data: {
-          title: 'Paramètres Entreprise, Équipe & Audit (Bloc 3 du Sprint 4)',
-          description:
-            'Le profil fiscal du Tenant, la gestion des rôles et le journal d’audit arrivent au Bloc 3.',
-        },
       },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],

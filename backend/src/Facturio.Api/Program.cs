@@ -5,8 +5,10 @@ using Facturio.Api.Middleware;
 using Facturio.Application;
 using Facturio.Application.Common.Interfaces;
 using Facturio.Infrastructure;
+using Facturio.Infrastructure.Persistence;
 using Facturio.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
@@ -130,5 +132,31 @@ app.MapGet("/api/ping", () => Results.Ok(new
 
 app.MapControllers();
 app.MapHub<NotificationsHub>("/hubs/notifications");
+
+if (!EF.IsDesignTime)
+{
+    var applyMigrations = app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup");
+    var seedDemoData = app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:SeedDemoData");
+
+    if (applyMigrations || seedDemoData)
+    {
+        using var scope = app.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<FacturioDbContext>();
+        var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Facturio.Startup");
+
+        if (applyMigrations)
+        {
+            await dbContext.Database.MigrateAsync();
+            logger.LogInformation("Migrations EF Core appliquées au démarrage.");
+        }
+
+        if (seedDemoData)
+        {
+            var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+            var dateTimeProvider = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>();
+            await DemoDataSeeder.SeedAsync(dbContext, passwordHasher, dateTimeProvider, logger);
+        }
+    }
+}
 
 app.Run();
