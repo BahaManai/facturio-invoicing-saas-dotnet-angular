@@ -40,26 +40,50 @@ export const routes: Routes = [
       {
         path: 'quotes',
         loadComponent: () =>
-          import('./shared/components/coming-soon-page.component').then(
-            (m) => m.ComingSoonPageComponent,
-          ),
-        data: {
-          title: 'Module Devis (Bloc 2 du Sprint 4)',
-          description:
-            'L’éditeur multi-lignes de devis, l’envoi e-mail PDF et la conversion en facture en 1 clic arrivent au Bloc 2.',
-        },
+          import('./features/quotes/quotes-list.component').then((m) => m.QuotesListComponent),
+      },
+      {
+        path: 'quotes/new',
+        loadComponent: () =>
+          import('./features/quotes/quote-editor.component').then((m) => m.QuoteEditorComponent),
+      },
+      {
+        path: 'quotes/:id/edit',
+        loadComponent: () =>
+          import('./features/quotes/quote-editor.component').then((m) => m.QuoteEditorComponent),
+      },
+      {
+        path: 'quotes/:id',
+        loadComponent: () =>
+          import('./features/quotes/quote-detail.component').then((m) => m.QuoteDetailComponent),
       },
       {
         path: 'invoices',
         loadComponent: () =>
-          import('./shared/components/coming-soon-page.component').then(
-            (m) => m.ComingSoonPageComponent,
+          import('./features/invoices/invoices-list.component').then(
+            (m) => m.InvoicesListComponent,
           ),
-        data: {
-          title: 'Module Factures & Paiements (Bloc 2 du Sprint 4)',
-          description:
-            'L’émission avec verrouillage comptable, les paiements partiels et le téléchargement PDF arrivent au Bloc 2.',
-        },
+      },
+      {
+        path: 'invoices/new',
+        loadComponent: () =>
+          import('./features/invoices/invoice-editor.component').then(
+            (m) => m.InvoiceEditorComponent,
+          ),
+      },
+      {
+        path: 'invoices/:id/edit',
+        loadComponent: () =>
+          import('./features/invoices/invoice-editor.component').then(
+            (m) => m.InvoiceEditorComponent,
+          ),
+      },
+      {
+        path: 'invoices/:id',
+        loadComponent: () =>
+          import('./features/invoices/invoice-detail.component').then(
+            (m) => m.InvoiceDetailComponent,
+          ),
       },
       {
         path: 'reminders',

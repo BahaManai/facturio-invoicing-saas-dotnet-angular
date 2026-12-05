@@ -53,18 +53,18 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             <span>Actualiser</span>
           </button>
           <a
-            routerLink="/app/quotes"
+            routerLink="/app/quotes/new"
             class="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
           >
             <lucide-icon [img]="FileSpreadsheetIcon" class="w-4 h-4" />
-            <span>Devis</span>
+            <span>+ Nouveau devis</span>
           </a>
           <a
-            routerLink="/app/invoices"
+            routerLink="/app/invoices/new"
             class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
           >
             <lucide-icon [img]="ReceiptIcon" class="w-4 h-4" />
-            <span>Factures</span>
+            <span>+ Nouvelle facture</span>
           </a>
         </div>
       </div>
@@ -299,10 +299,13 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             } @else {
               <div class="divide-y divide-slate-100">
                 @for (inv of m.recentInvoices; track inv.id) {
-                  <div class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70">
+                  <a
+                    [routerLink]="['/app/invoices', inv.id]"
+                    class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors"
+                  >
                     <div class="min-w-0">
                       <div class="flex items-center gap-2">
-                        <span class="font-semibold text-sm text-slate-900">{{ inv.invoiceNumber }}</span>
+                        <span class="font-semibold text-sm text-indigo-700 font-mono">{{ inv.invoiceNumber }}</span>
                         <app-status-badge kind="invoice" [value]="inv.status" />
                       </div>
                       <p class="mt-0.5 text-xs text-slate-500 truncate">
@@ -319,7 +322,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                         </p>
                       }
                     </div>
-                  </div>
+                  </a>
                 }
               </div>
             }
@@ -352,10 +355,13 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             } @else {
               <div class="divide-y divide-slate-100">
                 @for (inv of m.urgentOverdueInvoices; track inv.id) {
-                  <div class="px-5 py-3.5 flex items-center justify-between gap-3 bg-rose-50/30 hover:bg-rose-50/60">
+                  <a
+                    [routerLink]="['/app/invoices', inv.id]"
+                    class="px-5 py-3.5 flex items-center justify-between gap-3 bg-rose-50/30 hover:bg-rose-50/60 transition-colors"
+                  >
                     <div class="min-w-0">
                       <div class="flex items-center gap-2">
-                        <span class="font-semibold text-sm text-slate-900">{{ inv.invoiceNumber }}</span>
+                        <span class="font-semibold text-sm text-slate-900 font-mono">{{ inv.invoiceNumber }}</span>
                         <app-status-badge kind="invoice" [value]="inv.status" />
                       </div>
                       <p class="mt-0.5 text-xs text-rose-700 truncate">
@@ -370,7 +376,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                         sur {{ formatAmount(inv.totalAmount, inv.currency) }}
                       </p>
                     </div>
-                  </div>
+                  </a>
                 }
               </div>
             }
