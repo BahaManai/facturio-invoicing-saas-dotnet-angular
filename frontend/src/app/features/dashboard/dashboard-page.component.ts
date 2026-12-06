@@ -5,6 +5,7 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowRight,
+  ArrowUpRight,
   BellRing,
   CheckCircle2,
   Clock,
@@ -22,224 +23,283 @@ import { DashboardMetrics, extractApiErrorMessage } from '../../core/models/api.
 import { DashboardService } from '../../core/services/dashboard.service';
 import { NotificationsService } from '../../core/services/notifications.service';
 import { formatMoney } from '../../core/utils/format.utils';
+import { AnimatedMoneyComponent } from '../../shared/components/animated-money.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge.component';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [RouterLink, DatePipe, LucideAngularModule, StatusBadgeComponent],
+  imports: [
+    RouterLink,
+    DatePipe,
+    LucideAngularModule,
+    StatusBadgeComponent,
+    AnimatedMoneyComponent,
+  ],
   template: `
     <div class="max-w-7xl mx-auto space-y-6">
-      <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <!-- Greeting & Quick Actions -->
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Tableau de bord</h1>
-          <p class="mt-1 text-sm text-slate-600">
-            Vue financière temps réel pour
-            <strong>{{ authService.tenant()?.name ?? 'votre entreprise' }}</strong>
+          <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+            {{ todayLabel }}
+          </p>
+          <h1 class="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            Bonjour {{ authService.user()?.firstName ?? '' }}
+          </h1>
+          <p class="mt-1 text-sm text-slate-500">
+            Santé financière en temps réel pour
+            <strong class="text-slate-700">{{ authService.tenant()?.name ?? 'votre entreprise' }}</strong>
             @if (metrics()) {
-              · Devise {{ metrics()!.currency }}
+              · Devise <span class="font-mono text-xs font-semibold text-slate-700">{{ metrics()!.currency }}</span>
             }
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
             (click)="loadMetrics()"
             [disabled]="loading()"
-            class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+            class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
           >
-            <lucide-icon [img]="RefreshCwIcon" class="w-4 h-4" [class.animate-spin]="loading()" />
+            <lucide-icon [img]="RefreshCwIcon" class="w-3.5 h-3.5" [class.animate-spin]="loading()" />
             <span>Actualiser</span>
           </button>
           <a
             routerLink="/app/quotes/new"
-            class="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 active:scale-[0.98] transition-all"
           >
-            <lucide-icon [img]="FileSpreadsheetIcon" class="w-4 h-4" />
+            <lucide-icon [img]="FileSpreadsheetIcon" class="w-3.5 h-3.5" />
             <span>+ Nouveau devis</span>
           </a>
           <a
             routerLink="/app/invoices/new"
-            class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] transition-all"
           >
-            <lucide-icon [img]="ReceiptIcon" class="w-4 h-4" />
+            <lucide-icon [img]="ReceiptIcon" class="w-3.5 h-3.5" />
             <span>+ Nouvelle facture</span>
           </a>
         </div>
       </div>
 
       @if (errorMessage()) {
-        <div class="flex items-start gap-2.5 rounded-xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200">
+        <div class="flex items-start gap-2.5 rounded-xl bg-rose-50 p-4 text-sm text-rose-700 ring-1 ring-rose-200">
           <lucide-icon [img]="AlertCircleIcon" class="w-4 h-4 mt-0.5 shrink-0" />
           <span>{{ errorMessage() }}</span>
         </div>
       }
 
       @if (loading() && !metrics()) {
+        <!-- Skeleton Shimmer Loading -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           @for (item of [1, 2, 3, 4]; track item) {
-            <div class="h-28 rounded-2xl bg-white ring-1 ring-slate-200/80 p-5 animate-pulse">
-              <div class="h-3 w-24 bg-slate-200 rounded"></div>
-              <div class="mt-4 h-7 w-36 bg-slate-200 rounded"></div>
+            <div class="card-fintech rounded-2xl p-5 space-y-3">
+              <div class="flex justify-between items-center">
+                <div class="h-3 w-24 rounded-md skeleton-shimmer"></div>
+                <div class="h-9 w-9 rounded-xl skeleton-shimmer"></div>
+              </div>
+              <div class="h-7 w-40 rounded-lg skeleton-shimmer"></div>
+              <div class="h-3 w-32 rounded-md skeleton-shimmer"></div>
             </div>
           }
         </div>
+        <div class="card-fintech rounded-2xl p-6 h-64 skeleton-shimmer"></div>
       } @else if (metrics(); as m) {
-        <!-- Primary KPI Cards -->
+        <!-- 4 Primary FinTech KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80">
+          <!-- CA Facturé -->
+          <div class="card-fintech card-fintech-hover rounded-2xl p-5 animate-fade-up stagger-1">
             <div class="flex items-center justify-between">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">CA Facturé</span>
-              <div class="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <div class="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 flex items-center justify-center">
                 <lucide-icon [img]="TrendingUpIcon" class="w-4 h-4" />
               </div>
             </div>
-            <p class="mt-3 text-2xl font-bold tracking-tight text-slate-900">
-              {{ formatAmount(m.totalInvoiced, m.currency) }}
+            <p class="mt-3 font-display text-2xl font-bold tracking-tight text-slate-900">
+              <app-animated-money [value]="m.totalInvoiced" [currency]="m.currency" />
             </p>
-            <p class="mt-1 text-xs text-slate-500">
-              {{ totalActiveInvoices(m) }} facture{{ totalActiveInvoices(m) > 1 ? 's' : '' }} émise{{ totalActiveInvoices(m) > 1 ? 's' : '' }}
+            <p class="mt-1.5 text-xs text-slate-500">
+              <span class="font-semibold text-slate-700">{{ totalActiveInvoices(m) }}</span>
+              facture{{ totalActiveInvoices(m) > 1 ? 's' : '' }} émise{{ totalActiveInvoices(m) > 1 ? 's' : '' }}
               @if (m.draftInvoicesCount > 0) {
                 · {{ m.draftInvoicesCount }} brouillon{{ m.draftInvoicesCount > 1 ? 's' : '' }}
               }
             </p>
           </div>
 
-          <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80">
+          <!-- Total Encaissé -->
+          <div class="card-fintech card-fintech-hover rounded-2xl p-5 animate-fade-up stagger-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Encaissé</span>
-              <div class="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <div class="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 flex items-center justify-center">
                 <lucide-icon [img]="CheckCircle2Icon" class="w-4 h-4" />
               </div>
             </div>
-            <p class="mt-3 text-2xl font-bold tracking-tight text-emerald-700">
-              {{ formatAmount(m.totalCollected, m.currency) }}
+            <p class="mt-3 font-display text-2xl font-bold tracking-tight text-emerald-700">
+              <app-animated-money [value]="m.totalCollected" [currency]="m.currency" />
             </p>
-            <p class="mt-1 text-xs text-slate-500">
-              Taux d'encaissement : <strong>{{ collectionRate() }}%</strong> · {{ m.paidInvoicesCount }} soldée{{ m.paidInvoicesCount > 1 ? 's' : '' }}
-            </p>
+            <div class="mt-2.5 space-y-1">
+              <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                <div
+                  class="h-full rounded-full bg-emerald-500 transition-all duration-700"
+                  [style.width.%]="collectionRate()"
+                ></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-500 money">
+                <span>Taux d'encaissement</span>
+                <span class="font-semibold text-emerald-700">{{ collectionRate() }}%</span>
+              </div>
+            </div>
           </div>
 
-          <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80">
+          <!-- Reste à encaisser -->
+          <div class="card-fintech card-fintech-hover rounded-2xl p-5 animate-fade-up stagger-3">
             <div class="flex items-center justify-between">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Reste à encaisser</span>
-              <div class="h-9 w-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <div class="h-9 w-9 rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-100 flex items-center justify-center">
                 <lucide-icon [img]="WalletIcon" class="w-4 h-4" />
               </div>
             </div>
-            <p class="mt-3 text-2xl font-bold tracking-tight text-slate-900">
-              {{ formatAmount(m.totalOutstanding, m.currency) }}
+            <p class="mt-3 font-display text-2xl font-bold tracking-tight text-slate-900">
+              <app-animated-money [value]="m.totalOutstanding" [currency]="m.currency" />
             </p>
-            <p class="mt-1 text-xs text-slate-500">
-              {{ m.issuedInvoicesCount }} émise{{ m.issuedInvoicesCount > 1 ? 's' : '' }} · {{ m.partiallyPaidInvoicesCount }} partielle{{ m.partiallyPaidInvoicesCount > 1 ? 's' : '' }}
+            <p class="mt-1.5 text-xs text-slate-500">
+              {{ m.issuedInvoicesCount }} émise{{ m.issuedInvoicesCount > 1 ? 's' : '' }}
+              · {{ m.partiallyPaidInvoicesCount }} partielle{{ m.partiallyPaidInvoicesCount > 1 ? 's' : '' }}
             </p>
           </div>
 
+          <!-- Impayés en retard -->
           <div
-            class="rounded-2xl p-5 shadow-sm ring-1"
+            class="rounded-2xl p-5 card-fintech-hover animate-fade-up stagger-4"
             [class]="
               m.overdueInvoicesCount > 0
-                ? 'bg-rose-50/70 ring-rose-200'
-                : 'bg-white ring-slate-200/80'
+                ? 'bg-gradient-to-br from-rose-50 to-white border border-rose-200/90 shadow-xs'
+                : 'card-fintech'
             "
           >
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Impayés en retard</span>
+              <span
+                class="text-xs font-semibold uppercase tracking-wider"
+                [class]="m.overdueInvoicesCount > 0 ? 'text-rose-700' : 'text-slate-500'"
+              >
+                Impayés en retard
+              </span>
               <div
                 class="h-9 w-9 rounded-xl flex items-center justify-center"
-                [class]="m.overdueInvoicesCount > 0 ? 'bg-rose-100 text-rose-600' : 'bg-slate-100 text-slate-500'"
+                [class]="
+                  m.overdueInvoicesCount > 0
+                    ? 'bg-rose-100 text-rose-600 ring-1 ring-rose-200'
+                    : 'bg-slate-100 text-slate-500'
+                "
               >
                 <lucide-icon [img]="AlertTriangleIcon" class="w-4 h-4" />
               </div>
             </div>
             <p
-              class="mt-3 text-2xl font-bold tracking-tight"
+              class="mt-3 font-display text-2xl font-bold tracking-tight"
               [class]="m.overdueInvoicesCount > 0 ? 'text-rose-700' : 'text-slate-900'"
             >
-              {{ formatAmount(m.totalOverdueAmount, m.currency) }}
+              <app-animated-money [value]="m.totalOverdueAmount" [currency]="m.currency" />
             </p>
-            <p class="mt-1 text-xs" [class]="m.overdueInvoicesCount > 0 ? 'text-rose-700' : 'text-slate-500'">
-              {{ m.overdueInvoicesCount }} facture{{ m.overdueInvoicesCount > 1 ? 's' : '' }} échue{{ m.overdueInvoicesCount > 1 ? 's' : '' }}
-            </p>
+            <div class="mt-1.5 flex items-center justify-between text-xs">
+              <span [class]="m.overdueInvoicesCount > 0 ? 'text-rose-700 font-medium' : 'text-slate-500'">
+                {{ m.overdueInvoicesCount }} facture{{ m.overdueInvoicesCount > 1 ? 's' : '' }} échue{{ m.overdueInvoicesCount > 1 ? 's' : '' }}
+              </span>
+              @if (m.overdueInvoicesCount > 0) {
+                <a
+                  routerLink="/app/reminders"
+                  class="inline-flex items-center gap-0.5 font-semibold text-rose-700 hover:text-rose-800"
+                >
+                  <span>Relancer</span>
+                  <lucide-icon [img]="ArrowUpRightIcon" class="w-3.5 h-3.5" />
+                </a>
+              }
+            </div>
           </div>
         </div>
 
         <!-- Secondary Metrics Strip -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <a
             routerLink="/app/clients"
-            class="group rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80 hover:ring-indigo-300 transition-all flex items-center justify-between"
+            class="group card-fintech card-fintech-hover rounded-2xl p-4 flex items-center justify-between"
           >
             <div class="flex items-center gap-3">
-              <div class="h-10 w-10 rounded-xl bg-slate-100 text-slate-700 group-hover:bg-indigo-50 group-hover:text-indigo-600 flex items-center justify-center transition-colors">
-                <lucide-icon [img]="UsersIcon" class="w-5 h-5" />
+              <div class="h-10 w-10 rounded-xl bg-slate-100 text-slate-600 group-hover:bg-indigo-50 group-hover:text-indigo-600 flex items-center justify-center transition-colors">
+                <lucide-icon [img]="UsersIcon" class="w-4 h-4" />
               </div>
               <div>
-                <p class="text-xs font-medium text-slate-500">Portefeuille clients</p>
-                <p class="text-lg font-bold text-slate-900">{{ m.clientsCount }}</p>
+                <p class="text-[11px] font-medium text-slate-500">Clients actifs</p>
+                <p class="font-display text-lg font-bold text-slate-900 money">{{ m.clientsCount }}</p>
               </div>
             </div>
-            <lucide-icon [img]="ArrowRightIcon" class="w-4 h-4 text-slate-400 group-hover:text-indigo-600 transition-colors" />
+            <lucide-icon [img]="ArrowRightIcon" class="w-4 h-4 text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
           </a>
 
           <a
             routerLink="/app/catalog"
-            class="group rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80 hover:ring-indigo-300 transition-all flex items-center justify-between"
+            class="group card-fintech card-fintech-hover rounded-2xl p-4 flex items-center justify-between"
           >
             <div class="flex items-center gap-3">
-              <div class="h-10 w-10 rounded-xl bg-slate-100 text-slate-700 group-hover:bg-indigo-50 group-hover:text-indigo-600 flex items-center justify-center transition-colors">
-                <lucide-icon [img]="PackageIcon" class="w-5 h-5" />
+              <div class="h-10 w-10 rounded-xl bg-slate-100 text-slate-600 group-hover:bg-indigo-50 group-hover:text-indigo-600 flex items-center justify-center transition-colors">
+                <lucide-icon [img]="PackageIcon" class="w-4 h-4" />
               </div>
               <div>
-                <p class="text-xs font-medium text-slate-500">Catalogue actif</p>
-                <p class="text-lg font-bold text-slate-900">{{ m.catalogItemsCount }}</p>
+                <p class="text-[11px] font-medium text-slate-500">Catalogue actif</p>
+                <p class="font-display text-lg font-bold text-slate-900 money">{{ m.catalogItemsCount }}</p>
               </div>
             </div>
-            <lucide-icon [img]="ArrowRightIcon" class="w-4 h-4 text-slate-400 group-hover:text-indigo-600 transition-colors" />
+            <lucide-icon [img]="ArrowRightIcon" class="w-4 h-4 text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
           </a>
 
           <a
             routerLink="/app/quotes"
-            class="group rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80 hover:ring-indigo-300 transition-all flex items-center justify-between"
+            class="group card-fintech card-fintech-hover rounded-2xl p-4 flex items-center justify-between"
           >
             <div class="flex items-center gap-3">
-              <div class="h-10 w-10 rounded-xl bg-slate-100 text-slate-700 group-hover:bg-indigo-50 group-hover:text-indigo-600 flex items-center justify-center transition-colors">
-                <lucide-icon [img]="FileSpreadsheetIcon" class="w-5 h-5" />
+              <div class="h-10 w-10 rounded-xl bg-slate-100 text-slate-600 group-hover:bg-indigo-50 group-hover:text-indigo-600 flex items-center justify-center transition-colors">
+                <lucide-icon [img]="FileSpreadsheetIcon" class="w-4 h-4" />
               </div>
               <div>
-                <p class="text-xs font-medium text-slate-500">Conversion devis</p>
-                <p class="text-lg font-bold text-slate-900">{{ m.quoteConversionRatePercent }}%</p>
+                <p class="text-[11px] font-medium text-slate-500">Conversion devis</p>
+                <p class="font-display text-lg font-bold text-slate-900 money">{{ m.quoteConversionRatePercent }}%</p>
               </div>
             </div>
-            <span class="text-xs text-slate-500">{{ m.sentQuotesCount }} envoyé{{ m.sentQuotesCount > 1 ? 's' : '' }}</span>
+            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+              {{ m.sentQuotesCount }} envoyé{{ m.sentQuotesCount > 1 ? 's' : '' }}
+            </span>
           </a>
 
           <a
             routerLink="/app/reminders"
-            class="group rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80 hover:ring-indigo-300 transition-all flex items-center justify-between"
+            class="group card-fintech card-fintech-hover rounded-2xl p-4 flex items-center justify-between"
           >
             <div class="flex items-center gap-3">
-              <div class="h-10 w-10 rounded-xl bg-slate-100 text-slate-700 group-hover:bg-amber-50 group-hover:text-amber-600 flex items-center justify-center transition-colors">
-                <lucide-icon [img]="BellRingIcon" class="w-5 h-5" />
+              <div class="h-10 w-10 rounded-xl bg-slate-100 text-slate-600 group-hover:bg-violet-50 group-hover:text-violet-600 flex items-center justify-center transition-colors">
+                <lucide-icon [img]="BellRingIcon" class="w-4 h-4" />
               </div>
               <div>
-                <p class="text-xs font-medium text-slate-500">Relances à valider</p>
-                <p class="text-lg font-bold text-slate-900">{{ m.pendingReminderDraftsCount }}</p>
+                <p class="text-[11px] font-medium text-slate-500">Relances à valider</p>
+                <p class="font-display text-lg font-bold text-slate-900 money">{{ m.pendingReminderDraftsCount }}</p>
               </div>
             </div>
-            <span class="text-xs text-slate-500">{{ m.sentRemindersCount }} envoyée{{ m.sentRemindersCount > 1 ? 's' : '' }}</span>
+            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+              {{ m.sentRemindersCount }} envoyée{{ m.sentRemindersCount > 1 ? 's' : '' }}
+            </span>
           </a>
         </div>
 
-        <!-- 6-Month Revenue Chart (Pure HTML/Tailwind) -->
-        <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200/80">
+        <!-- 6-Month Revenue Chart with Gridlines, Animated Bars & Hover Tooltips -->
+        <div class="card-fintech rounded-2xl p-6">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6">
             <div>
-              <h2 class="text-base font-semibold text-slate-900">Évolution sur 6 mois</h2>
-              <p class="text-xs text-slate-500">Comparaison mensuelle entre montants facturés et paiements encaissés ({{ m.currency }})</p>
+              <h2 class="text-base font-bold text-slate-900">Évolution financière sur 6 mois</h2>
+              <p class="text-xs text-slate-500">
+                Comparaison mensuelle entre montants facturés et paiements encaissés ({{ m.currency }})
+              </p>
             </div>
-            <div class="flex items-center gap-4 text-xs font-medium text-slate-600">
+            <div class="flex items-center gap-4 text-xs font-semibold text-slate-600">
               <span class="inline-flex items-center gap-1.5">
                 <span class="h-2.5 w-2.5 rounded-sm bg-indigo-500"></span>
                 <span>Facturé</span>
@@ -251,38 +311,69 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             </div>
           </div>
 
-          <div class="grid grid-cols-6 gap-3 sm:gap-5 items-end h-52 pt-4 border-b border-slate-100 pb-3">
-            @for (point of m.monthlyRevenue; track point.year + '-' + point.month) {
-              <div class="flex flex-col items-center h-full justify-end gap-2">
-                <div class="w-full flex items-end justify-center gap-1.5 h-36">
-                  <div
-                    class="w-4 sm:w-7 rounded-t-lg bg-indigo-500/90 hover:bg-indigo-600 transition-all"
-                    [style.height.%]="barHeightPercent(point.invoicedAmount)"
-                    [title]="'Facturé : ' + formatAmount(point.invoicedAmount, m.currency)"
-                  ></div>
-                  <div
-                    class="w-4 sm:w-7 rounded-t-lg bg-emerald-500/90 hover:bg-emerald-600 transition-all"
-                    [style.height.%]="barHeightPercent(point.collectedAmount)"
-                    [title]="'Encaissé : ' + formatAmount(point.collectedAmount, m.currency)"
-                  ></div>
-                </div>
-                <div class="text-center">
-                  <p class="text-xs font-semibold text-slate-700 capitalize">{{ point.label }}</p>
-                  <p class="hidden sm:block text-[11px] text-slate-400">
-                    {{ point.invoicedAmount > 0 ? formatCompact(point.invoicedAmount) : '0' }}
-                  </p>
-                </div>
+          <div class="relative pt-6">
+            <!-- Horizontal dashed gridlines -->
+            <div class="pointer-events-none absolute inset-x-0 top-6 bottom-12 flex flex-col justify-between">
+              <div class="border-t border-dashed border-slate-200/90 flex justify-end">
+                <span class="-mt-2.5 bg-white pl-2 text-[10px] font-mono text-slate-400">
+                  {{ formatCompact(maxMonthlyValue()) }}
+                </span>
               </div>
-            }
+              <div class="border-t border-dashed border-slate-200/80 flex justify-end">
+                <span class="-mt-2.5 bg-white pl-2 text-[10px] font-mono text-slate-400">
+                  {{ formatCompact(maxMonthlyValue() / 2) }}
+                </span>
+              </div>
+              <div class="border-t border-slate-200"></div>
+            </div>
+
+            <!-- Bars Grid -->
+            <div class="relative z-10 grid grid-cols-6 gap-2 sm:gap-5 items-end h-52 pb-1">
+              @for (point of m.monthlyRevenue; track point.year + '-' + point.month; let idx = $index) {
+                <div class="group relative flex flex-col items-center h-full justify-end gap-2">
+                  <!-- Hover Tooltip -->
+                  <div class="pointer-events-none opacity-0 group-hover:opacity-100 -translate-y-1 group-hover:translate-y-0 transition-all duration-150 absolute -top-11 z-20 rounded-xl bg-slate-900 px-3 py-1.5 text-[11px] text-white shadow-lg whitespace-nowrap">
+                    <div class="flex items-center gap-2 money">
+                      <span class="h-1.5 w-1.5 rounded-full bg-indigo-400"></span>
+                      <span>{{ formatAmount(point.invoicedAmount, m.currency) }}</span>
+                    </div>
+                    <div class="flex items-center gap-2 money">
+                      <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                      <span>{{ formatAmount(point.collectedAmount, m.currency) }}</span>
+                    </div>
+                  </div>
+
+                  <div class="w-full flex items-end justify-center gap-1.5 h-36">
+                    <div
+                      class="w-4 sm:w-8 rounded-t-lg bg-gradient-to-t from-indigo-600 to-indigo-400 group-hover:brightness-110 transition-all animate-bar-grow"
+                      [style.height.%]="barHeightPercent(point.invoicedAmount)"
+                      [style.animation-delay.ms]="idx * 55"
+                    ></div>
+                    <div
+                      class="w-4 sm:w-8 rounded-t-lg bg-gradient-to-t from-emerald-600 to-emerald-400 group-hover:brightness-110 transition-all animate-bar-grow"
+                      [style.height.%]="barHeightPercent(point.collectedAmount)"
+                      [style.animation-delay.ms]="idx * 55 + 40"
+                    ></div>
+                  </div>
+
+                  <div class="text-center pt-1">
+                    <p class="text-xs font-semibold text-slate-700 capitalize">{{ point.label }}</p>
+                    <p class="hidden sm:block text-[11px] text-slate-400 money">
+                      {{ point.invoicedAmount > 0 ? formatCompact(point.invoicedAmount) : '0' }}
+                    </p>
+                  </div>
+                </div>
+              }
+            </div>
           </div>
         </div>
 
         <!-- Bottom Panels: Recent Invoices & Urgent Overdue -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <!-- Recent Invoices -->
-          <div class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 overflow-hidden">
+          <div class="card-fintech rounded-2xl overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h2 class="text-base font-semibold text-slate-900">5 dernières factures</h2>
+              <h2 class="text-base font-bold text-slate-900">5 dernières factures</h2>
               <a
                 routerLink="/app/invoices"
                 class="text-xs font-semibold text-indigo-600 hover:text-indigo-500 inline-flex items-center gap-1"
@@ -293,7 +384,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             </div>
 
             @if (m.recentInvoices.length === 0) {
-              <div class="p-8 text-center text-sm text-slate-500">
+              <div class="p-10 text-center text-sm text-slate-500">
                 Aucune facture enregistrée pour le moment.
               </div>
             } @else {
@@ -301,11 +392,13 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                 @for (inv of m.recentInvoices; track inv.id) {
                   <a
                     [routerLink]="['/app/invoices', inv.id]"
-                    class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors"
+                    class="group px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/90 transition-colors"
                   >
                     <div class="min-w-0">
                       <div class="flex items-center gap-2">
-                        <span class="font-semibold text-sm text-indigo-700 font-mono">{{ inv.invoiceNumber }}</span>
+                        <span class="font-semibold text-sm text-indigo-700 font-mono group-hover:underline">
+                          {{ inv.invoiceNumber }}
+                        </span>
                         <app-status-badge kind="invoice" [value]="inv.status" />
                       </div>
                       <p class="mt-0.5 text-xs text-slate-500 truncate">
@@ -313,11 +406,11 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                       </p>
                     </div>
                     <div class="text-right shrink-0">
-                      <p class="text-sm font-semibold text-slate-900">
+                      <p class="text-sm font-semibold text-slate-900 money">
                         {{ formatAmount(inv.totalAmount, inv.currency) }}
                       </p>
                       @if (inv.remainingAmount > 0) {
-                        <p class="text-xs text-amber-700">
+                        <p class="text-xs text-amber-700 money">
                           Reste {{ formatAmount(inv.remainingAmount, inv.currency) }}
                         </p>
                       }
@@ -329,11 +422,11 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
           </div>
 
           <!-- Urgent Overdue Invoices -->
-          <div class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 overflow-hidden">
+          <div class="card-fintech rounded-2xl overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <div class="flex items-center gap-2">
                 <lucide-icon [img]="ClockIcon" class="w-4 h-4 text-rose-500" />
-                <h2 class="text-base font-semibold text-slate-900">Factures urgentes en retard</h2>
+                <h2 class="text-base font-bold text-slate-900">Factures urgentes en retard</h2>
               </div>
               <a
                 routerLink="/app/reminders"
@@ -345,11 +438,11 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             </div>
 
             @if (m.urgentOverdueInvoices.length === 0) {
-              <div class="p-8 text-center space-y-2">
-                <div class="mx-auto h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <div class="p-10 text-center space-y-2">
+                <div class="mx-auto h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 flex items-center justify-center">
                   <lucide-icon [img]="CheckCircle2Icon" class="w-5 h-5" />
                 </div>
-                <p class="text-sm font-medium text-slate-900">Aucun impayé en retard</p>
+                <p class="text-sm font-semibold text-slate-900">Aucun impayé en retard</p>
                 <p class="text-xs text-slate-500">Toutes vos factures émises sont à jour ou déjà encaissées.</p>
               </div>
             } @else {
@@ -357,22 +450,26 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                 @for (inv of m.urgentOverdueInvoices; track inv.id) {
                   <a
                     [routerLink]="['/app/invoices', inv.id]"
-                    class="px-5 py-3.5 flex items-center justify-between gap-3 bg-rose-50/30 hover:bg-rose-50/60 transition-colors"
+                    class="group px-5 py-3.5 flex items-center justify-between gap-3 bg-rose-50/25 hover:bg-rose-50/60 transition-colors"
                   >
                     <div class="min-w-0">
                       <div class="flex items-center gap-2">
-                        <span class="font-semibold text-sm text-slate-900 font-mono">{{ inv.invoiceNumber }}</span>
-                        <app-status-badge kind="invoice" [value]="inv.status" />
+                        <span class="font-semibold text-sm text-slate-900 font-mono group-hover:text-rose-700">
+                          {{ inv.invoiceNumber }}
+                        </span>
+                        <span class="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700 money">
+                          J+{{ daysLate(inv.dueDate) }}
+                        </span>
                       </div>
-                      <p class="mt-0.5 text-xs text-rose-700 truncate">
+                      <p class="mt-0.5 text-xs text-rose-700/90 truncate">
                         {{ inv.clientName }} · Échue le {{ inv.dueDate | date: 'dd/MM/yyyy' }}
                       </p>
                     </div>
                     <div class="text-right shrink-0">
-                      <p class="text-sm font-bold text-rose-700">
+                      <p class="text-sm font-bold text-rose-700 money">
                         {{ formatAmount(inv.remainingAmount, inv.currency) }}
                       </p>
-                      <p class="text-[11px] text-slate-500">
+                      <p class="text-[11px] text-slate-500 money">
                         sur {{ formatAmount(inv.totalAmount, inv.currency) }}
                       </p>
                     </div>
@@ -403,11 +500,19 @@ export class DashboardPageComponent implements OnInit {
   protected readonly BellRingIcon = BellRing;
   protected readonly RefreshCwIcon = RefreshCw;
   protected readonly ArrowRightIcon = ArrowRight;
+  protected readonly ArrowUpRightIcon = ArrowUpRight;
   protected readonly ClockIcon = Clock;
 
   protected readonly metrics = signal<DashboardMetrics | null>(null);
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+
+  protected readonly todayLabel = new Intl.DateTimeFormat('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date());
 
   protected readonly collectionRate = computed(() => {
     const m = this.metrics();
@@ -415,7 +520,7 @@ export class DashboardPageComponent implements OnInit {
     return Math.min(100, Math.round((m.totalCollected / m.totalInvoiced) * 100));
   });
 
-  private readonly maxMonthlyValue = computed(() => {
+  protected readonly maxMonthlyValue = computed(() => {
     const m = this.metrics();
     if (!m || m.monthlyRevenue.length === 0) return 0;
     return Math.max(
@@ -458,6 +563,7 @@ export class DashboardPageComponent implements OnInit {
   }
 
   protected formatCompact(amount: number): string {
+    if (amount <= 0) return '0';
     return new Intl.NumberFormat('fr-FR', {
       notation: 'compact',
       maximumFractionDigits: 1,
@@ -471,6 +577,12 @@ export class DashboardPageComponent implements OnInit {
       m.overdueInvoicesCount +
       m.paidInvoicesCount
     );
+  }
+
+  protected daysLate(dueDateIso: string): number {
+    const due = new Date(`${dueDateIso}T00:00:00Z`).getTime();
+    const now = Date.now();
+    return Math.max(1, Math.floor((now - due) / 86_400_000));
   }
 
   protected barHeightPercent(value: number): number {

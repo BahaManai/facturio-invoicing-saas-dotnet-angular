@@ -6,6 +6,7 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRightLeft,
+  Check,
   CheckCircle2,
   Copy,
   Download,
@@ -20,11 +21,19 @@ import { QuoteDetail, extractApiErrorMessage } from '../../core/models/api.model
 import { NotificationsService } from '../../core/services/notifications.service';
 import { QuotesService } from '../../core/services/quotes.service';
 import { downloadBlob, formatMoney } from '../../core/utils/format.utils';
+import { LifecycleStepperComponent } from '../../shared/components/lifecycle-stepper.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge.component';
 
 @Component({
   selector: 'app-quote-detail',
-  imports: [RouterLink, FormsModule, DatePipe, LucideAngularModule, StatusBadgeComponent],
+  imports: [
+    RouterLink,
+    FormsModule,
+    DatePipe,
+    LucideAngularModule,
+    StatusBadgeComponent,
+    LifecycleStepperComponent,
+  ],
   template: `
     <div class="max-w-5xl mx-auto space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -38,19 +47,25 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
       </div>
 
       @if (errorMessage()) {
-        <div class="flex items-start gap-2.5 rounded-xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200">
+        <div class="flex items-start gap-2.5 rounded-xl bg-rose-50 p-4 text-sm text-rose-700 ring-1 ring-rose-200">
           <lucide-icon [img]="AlertCircleIcon" class="w-4 h-4 mt-0.5 shrink-0" />
           <span>{{ errorMessage() }}</span>
         </div>
       }
 
       @if (loading()) {
-        <div class="rounded-2xl bg-white p-10 text-center text-sm text-slate-500 ring-1 ring-slate-200/80">
-          Chargement du devis...
+        <div class="card-fintech rounded-2xl p-6 space-y-4">
+          <div class="h-6 w-48 rounded skeleton-shimmer"></div>
+          <div class="h-10 w-full rounded-xl skeleton-shimmer"></div>
+          <div class="h-44 w-full rounded-xl skeleton-shimmer"></div>
         </div>
       } @else if (quote(); as q) {
-        <!-- Header & Action bar -->
-        <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200/80 space-y-5">
+        <!-- Lifecycle Stepper & Document Header -->
+        <div class="card-fintech rounded-2xl p-6 space-y-5">
+          <div class="pb-4 border-b border-slate-100">
+            <app-lifecycle-stepper kind="quote" [status]="q.status" />
+          </div>
+
           <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
             <div>
               <div class="flex flex-wrap items-center gap-2.5">
@@ -61,13 +76,14 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
               </div>
               <p class="mt-1.5 text-sm text-slate-600">
                 Client : <strong class="text-slate-900">{{ q.clientName }}</strong>
-                ({{ q.clientEmail }})
+                <span class="text-slate-400"> · </span>
+                <span>{{ q.clientEmail }}</span>
               </p>
-              <p class="mt-0.5 text-xs text-slate-500">
+              <p class="mt-0.5 text-xs text-slate-500 money">
                 Émis le {{ q.issueDate | date: 'dd/MM/yyyy' }} · Valide jusqu'au {{ q.validUntil | date: 'dd/MM/yyyy' }}
               </p>
               @if (q.acceptedAt) {
-                <p class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200">
+                <p class="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
                   <lucide-icon [img]="CheckCircle2Icon" class="w-3.5 h-3.5" />
                   <span>
                     Accepté le {{ q.acceptedAt | date: 'dd/MM/yyyy HH:mm' }}
@@ -84,7 +100,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                 type="button"
                 (click)="onDownloadPdf()"
                 [disabled]="busy()"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
               >
                 <lucide-icon [img]="DownloadIcon" class="w-4 h-4" />
                 <span>Télécharger PDF</span>
@@ -102,7 +118,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                   type="button"
                   (click)="onSend()"
                   [disabled]="busy()"
-                  class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+                  class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
                 >
                   <lucide-icon [img]="SendIcon" class="w-4 h-4" />
                   <span>Envoyer au client (PDF + Portail)</span>
@@ -113,9 +129,14 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                 <button
                   type="button"
                   (click)="copyPortalLink(q.publicToken)"
-                  class="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+                  class="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer"
+                  [class]="
+                    copiedLink()
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                      : 'border-indigo-200 bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100'
+                  "
                 >
-                  <lucide-icon [img]="CopyIcon" class="w-4 h-4" />
+                  <lucide-icon [img]="copiedLink() ? CheckIcon : CopyIcon" class="w-4 h-4" />
                   <span>{{ copiedLink() ? 'Lien copié !' : 'Copier lien Portail' }}</span>
                 </button>
                 <a
@@ -123,7 +144,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                   target="_blank"
                   rel="noopener"
                   title="Ouvrir le Portail Client dans un nouvel onglet"
-                  class="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                  class="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                 >
                   <lucide-icon [img]="ExternalLinkIcon" class="w-3.5 h-3.5" />
                   <span>Portail</span>
@@ -134,32 +155,32 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
 
           <!-- Sent status workflow -->
           @if (q.status === 'Sent') {
-            <div class="rounded-xl bg-blue-50/70 p-4 ring-1 ring-blue-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="rounded-xl bg-blue-50/70 p-4 ring-1 ring-blue-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div class="text-xs text-blue-900 space-y-0.5">
-                <p class="font-semibold">En attente de décision client</p>
-                <p>Le client peut signer via le lien Portail Client, ou vous pouvez enregistrer sa réponse ici.</p>
+                <p class="font-bold">En attente de décision client</p>
+                <p>Le client peut signer via le Portail Client (notification SignalR instantanée), ou enregistrez sa réponse ici.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
                   [(ngModel)]="acceptedByName"
                   placeholder="Nom du signataire (optionnel)"
-                  class="rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+                  class="rounded-xl border border-blue-200 bg-white px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
                 />
                 <button
                   type="button"
                   (click)="onAccept()"
                   [disabled]="busy()"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                  class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
                 >
                   <lucide-icon [img]="CheckCircle2Icon" class="w-3.5 h-3.5" />
-                  <span>Marquer Accepté</span>
+                  <span>Accepter</span>
                 </button>
                 <button
                   type="button"
                   (click)="onReject()"
                   [disabled]="busy()"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+                  class="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
                 >
                   <lucide-icon [img]="XCircleIcon" class="w-3.5 h-3.5" />
                   <span>Refuser</span>
@@ -170,9 +191,9 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
 
           <!-- Accepted → Convert to invoice -->
           @if (q.status === 'Accepted' && !q.convertedInvoiceId) {
-            <div class="rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="rounded-xl bg-emerald-50/90 p-4 ring-1 ring-emerald-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div class="space-y-1">
-                <p class="text-sm font-semibold text-emerald-900">Devis accepté — prêt à facturer</p>
+                <p class="text-sm font-bold text-emerald-900">Devis accepté — prêt à facturer</p>
                 <label class="inline-flex items-center gap-2 text-xs text-emerald-800 cursor-pointer">
                   <input
                     type="checkbox"
@@ -186,7 +207,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                 type="button"
                 (click)="onConvertToInvoice()"
                 [disabled]="busy()"
-                class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50 cursor-pointer shrink-0"
+                class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer shrink-0"
               >
                 <lucide-icon [img]="ArrowRightLeftIcon" class="w-4 h-4" />
                 <span>Convertir en facture</span>
@@ -196,9 +217,9 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
 
           <!-- Converted banner -->
           @if (q.convertedInvoiceId) {
-            <div class="rounded-xl bg-indigo-50 p-4 ring-1 ring-indigo-200 flex items-center justify-between gap-3">
-              <p class="text-sm font-medium text-indigo-900">
-                Ce devis a déjà été converti en facture.
+            <div class="rounded-xl bg-indigo-50/80 p-4 ring-1 ring-indigo-200/80 flex items-center justify-between gap-3">
+              <p class="text-sm font-semibold text-indigo-900">
+                Ce devis a été converti en facture.
               </p>
               <a
                 [routerLink]="['/app/invoices', q.convertedInvoiceId]"
@@ -212,10 +233,10 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
         </div>
 
         <!-- Line items table -->
-        <div class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 overflow-hidden">
+        <div class="card-fintech rounded-2xl overflow-hidden">
           <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
-              <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <table class="min-w-full divide-y divide-slate-200/80 text-sm">
+              <thead class="bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th class="px-5 py-3.5">#</th>
                   <th class="px-5 py-3.5">Désignation</th>
@@ -230,16 +251,16 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
               <tbody class="divide-y divide-slate-100 bg-white">
                 @for (item of q.items; track item.id) {
                   <tr>
-                    <td class="px-5 py-3.5 text-slate-400 text-xs">{{ item.lineOrder }}</td>
+                    <td class="px-5 py-3.5 text-slate-400 text-xs font-mono">{{ item.lineOrder }}</td>
                     <td class="px-5 py-3.5 font-medium text-slate-900">{{ item.description }}</td>
-                    <td class="px-5 py-3.5 text-right text-slate-700">{{ item.quantity }} {{ item.unit }}</td>
-                    <td class="px-5 py-3.5 text-right text-slate-700">{{ formatAmount(item.unitPrice, q.currency) }}</td>
-                    <td class="px-5 py-3.5 text-right text-slate-600">
+                    <td class="px-5 py-3.5 text-right text-slate-700 money">{{ item.quantity }} {{ item.unit }}</td>
+                    <td class="px-5 py-3.5 text-right text-slate-700 money">{{ formatAmount(item.unitPrice, q.currency) }}</td>
+                    <td class="px-5 py-3.5 text-right text-slate-600 money">
                       {{ item.discountRate > 0 ? item.discountRate + '%' : '—' }}
                     </td>
-                    <td class="px-5 py-3.5 text-right text-slate-600">{{ item.vatRate }}%</td>
-                    <td class="px-5 py-3.5 text-right text-slate-700">{{ formatAmount(item.lineSubtotal, q.currency) }}</td>
-                    <td class="px-5 py-3.5 text-right font-semibold text-slate-900">{{ formatAmount(item.lineTotal, q.currency) }}</td>
+                    <td class="px-5 py-3.5 text-right text-slate-600 money">{{ item.vatRate }}%</td>
+                    <td class="px-5 py-3.5 text-right text-slate-700 money">{{ formatAmount(item.lineSubtotal, q.currency) }}</td>
+                    <td class="px-5 py-3.5 text-right font-semibold text-slate-900 money">{{ formatAmount(item.lineTotal, q.currency) }}</td>
                   </tr>
                 }
               </tbody>
@@ -250,13 +271,13 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             <div class="space-y-3 text-xs text-slate-600 max-w-lg">
               @if (q.notes) {
                 <div>
-                  <p class="font-semibold text-slate-800">Notes</p>
+                  <p class="font-bold text-slate-800">Notes</p>
                   <p class="mt-0.5 whitespace-pre-line">{{ q.notes }}</p>
                 </div>
               }
               @if (q.termsAndConditions) {
                 <div>
-                  <p class="font-semibold text-slate-800">Conditions</p>
+                  <p class="font-bold text-slate-800">Conditions</p>
                   <p class="mt-0.5 whitespace-pre-line">{{ q.termsAndConditions }}</p>
                 </div>
               }
@@ -265,21 +286,23 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             <div class="w-full md:w-80 space-y-2 text-sm">
               <div class="flex justify-between text-slate-600">
                 <span>Sous-total HT</span>
-                <span class="font-medium text-slate-900">{{ formatAmount(q.subtotalAmount, q.currency) }}</span>
+                <span class="font-medium text-slate-900 money">{{ formatAmount(q.subtotalAmount, q.currency) }}</span>
               </div>
               @if (q.discountAmount > 0) {
                 <div class="flex justify-between text-emerald-700 text-xs">
                   <span>Total remises</span>
-                  <span>-{{ formatAmount(q.discountAmount, q.currency) }}</span>
+                  <span class="money">-{{ formatAmount(q.discountAmount, q.currency) }}</span>
                 </div>
               }
               <div class="flex justify-between text-slate-600">
                 <span>Total TVA</span>
-                <span class="font-medium text-slate-900">{{ formatAmount(q.vatAmount, q.currency) }}</span>
+                <span class="font-medium text-slate-900 money">{{ formatAmount(q.vatAmount, q.currency) }}</span>
               </div>
-              <div class="pt-2 border-t border-slate-200 flex justify-between items-baseline">
+              <div class="pt-2.5 border-t border-slate-200 flex justify-between items-baseline">
                 <span class="font-semibold text-slate-900">Net à payer TTC</span>
-                <span class="text-xl font-bold text-indigo-700">{{ formatAmount(q.totalAmount, q.currency) }}</span>
+                <span class="font-display text-xl font-bold text-indigo-700 money">
+                  {{ formatAmount(q.totalAmount, q.currency) }}
+                </span>
               </div>
             </div>
           </div>
@@ -299,6 +322,7 @@ export class QuoteDetailComponent implements OnInit {
   protected readonly PencilIcon = Pencil;
   protected readonly SendIcon = Send;
   protected readonly CopyIcon = Copy;
+  protected readonly CheckIcon = Check;
   protected readonly ExternalLinkIcon = ExternalLink;
   protected readonly CheckCircle2Icon = CheckCircle2;
   protected readonly XCircleIcon = XCircle;

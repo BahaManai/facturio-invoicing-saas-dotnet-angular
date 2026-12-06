@@ -13,190 +13,206 @@ import {
   Search,
   Trash2,
   Users,
-  X,
 } from 'lucide-angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { Client, extractApiErrorMessage } from '../../core/models/api.models';
 import { ClientsService } from '../../core/services/clients.service';
 import { NotificationsService } from '../../core/services/notifications.service';
+import { SlideOverDrawerComponent } from '../../shared/components/slide-over-drawer.component';
+
+const AVATAR_PALETTE = [
+  'bg-indigo-50 text-indigo-700 ring-indigo-200/70',
+  'bg-emerald-50 text-emerald-700 ring-emerald-200/70',
+  'bg-sky-50 text-sky-700 ring-sky-200/70',
+  'bg-amber-50 text-amber-700 ring-amber-200/70',
+  'bg-violet-50 text-violet-700 ring-violet-200/70',
+  'bg-rose-50 text-rose-700 ring-rose-200/70',
+];
 
 @Component({
   selector: 'app-clients-page',
-  imports: [FormsModule, ReactiveFormsModule, LucideAngularModule],
+  imports: [FormsModule, ReactiveFormsModule, LucideAngularModule, SlideOverDrawerComponent],
   template: `
     <div class="max-w-6xl mx-auto space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Portefeuille Clients</h1>
-          <p class="mt-1 text-sm text-slate-600">
-            Données isolées pour <strong>{{ authService.tenant()?.name }}</strong>
-            ({{ totalCount() }} client{{ totalCount() > 1 ? 's' : '' }}).
+          <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">Portefeuille Clients</h1>
+          <p class="mt-1 text-sm text-slate-500">
+            Comptes isolés pour <strong class="text-slate-700">{{ authService.tenant()?.name }}</strong>
+            · <span class="money font-medium">{{ totalCount() }}</span> client{{ totalCount() > 1 ? 's' : '' }}.
           </p>
         </div>
 
         <button
           type="button"
           (click)="openCreateForm()"
-          class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors cursor-pointer"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] transition-all cursor-pointer"
         >
-          <lucide-icon [img]="showForm() && !editingClientId() ? XIcon : PlusIcon" class="w-4 h-4" />
-          <span>{{ showForm() && !editingClientId() ? 'Fermer le formulaire' : 'Nouveau client' }}</span>
+          <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
+          <span>Nouveau client</span>
         </button>
       </div>
 
       @if (errorMessage()) {
-        <div class="flex items-start gap-2.5 rounded-xl bg-red-50 p-3.5 text-sm text-red-700 ring-1 ring-red-200">
+        <div class="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3.5 text-sm text-rose-700 ring-1 ring-rose-200 animate-fade-up">
           <lucide-icon [img]="AlertCircleIcon" class="w-4 h-4 mt-0.5 shrink-0" />
           <span>{{ errorMessage() }}</span>
         </div>
       }
 
-      @if (showForm()) {
-        <form
-          [formGroup]="clientForm"
-          (ngSubmit)="onSaveClient()"
-          class="bg-white rounded-2xl p-6 shadow-sm ring-1 ring-slate-200/80 space-y-4"
-        >
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-semibold text-slate-900">
-              {{ editingClientId() ? 'Modifier le client' : 'Ajouter un client' }}
-            </h2>
-            <button
-              type="button"
-              (click)="closeForm()"
-              class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
-            >
-              <lucide-icon [img]="XIcon" class="w-4 h-4" />
-            </button>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div class="sm:col-span-2 lg:col-span-1">
-              <label class="block text-sm font-medium text-slate-700">Raison sociale / Nom *</label>
+      <!-- Slide-Over Drawer for Create / Edit -->
+      <app-slide-over-drawer
+        [open]="showForm()"
+        [title]="editingClientId() ? 'Modifier le client' : 'Nouveau client'"
+        subtitle="Renseignez les coordonnées de facturation et les conditions de paiement."
+        size="lg"
+        (closed)="closeForm()"
+      >
+        <form [formGroup]="clientForm" (ngSubmit)="onSaveClient()" class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Raison sociale / Nom *
+              </label>
               <input
                 type="text"
                 formControlName="companyName"
                 placeholder="Ex. Tech Solutions SARL"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-slate-700">E-mail de facturation *</label>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                E-mail de facturation *
+              </label>
               <input
                 type="email"
                 formControlName="email"
                 placeholder="facturation@client.tn"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-slate-700">Interlocuteur</label>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Interlocuteur
+              </label>
               <input
                 type="text"
                 formControlName="contactName"
                 placeholder="Ex. Amine Trabelsi"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-slate-700">Téléphone</label>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Téléphone
+              </label>
               <input
                 type="text"
                 formControlName="phone"
                 placeholder="+216 71 000 000"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-slate-700">Matricule fiscal / SIRET</label>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Matricule fiscal / SIRET
+              </label>
               <input
                 type="text"
                 formControlName="taxNumber"
                 placeholder="Ex. 9876543/B/M/000"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm font-mono focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
+              />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Adresse
+              </label>
+              <input
+                type="text"
+                formControlName="address"
+                placeholder="Ex. 15 Rue du Lac"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-slate-700">Délai de paiement (jours)</label>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Ville</label>
+              <input
+                type="text"
+                formControlName="city"
+                placeholder="Tunis"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Pays</label>
+              <input
+                type="text"
+                formControlName="country"
+                placeholder="Tunisie"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
+              />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Délai de paiement spécifique (jours)
+              </label>
               <input
                 type="number"
                 min="0"
                 max="365"
                 formControlName="defaultPaymentTermsDays"
-                placeholder="Par défaut (Tenant)"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                placeholder="Laisser vide pour utiliser le délai du Tenant"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
             </div>
 
-            <div class="sm:col-span-2 lg:col-span-1">
-              <label class="block text-sm font-medium text-slate-700">Adresse</label>
-              <input
-                type="text"
-                formControlName="address"
-                placeholder="Ex. 15 Rue du Lac"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium text-slate-700">Ville</label>
-              <input
-                type="text"
-                formControlName="city"
-                placeholder="Tunis"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium text-slate-700">Pays</label>
-              <input
-                type="text"
-                formControlName="country"
-                placeholder="Tunisie"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </div>
-
-            <div class="sm:col-span-2 lg:col-span-3">
-              <label class="block text-sm font-medium text-slate-700">Notes internes</label>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Notes internes
+              </label>
               <textarea
-                rows="2"
+                rows="3"
                 formControlName="notes"
                 placeholder="Conditions particulières, préférences de relance..."
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               ></textarea>
             </div>
           </div>
 
-          <div class="flex justify-end gap-3 pt-2">
+          <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
             <button
               type="button"
               (click)="closeForm()"
-              class="rounded-xl px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
+              class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
             >
               Annuler
             </button>
             <button
               type="submit"
               [disabled]="clientForm.invalid || saving()"
-              class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+              class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
             >
               {{ saving() ? 'Enregistrement...' : editingClientId() ? 'Mettre à jour' : 'Enregistrer le client' }}
             </button>
           </div>
         </form>
-      }
+      </app-slide-over-drawer>
 
-      <div class="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/80 overflow-hidden">
+      <!-- Table Card -->
+      <div class="card-fintech rounded-2xl overflow-hidden">
         <div class="p-4 border-b border-slate-100 flex flex-wrap items-center gap-3">
           <div class="relative flex-1 min-w-[220px] max-w-md">
-            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
               <lucide-icon [img]="SearchIcon" class="w-4 h-4" />
             </div>
             <input
@@ -204,13 +220,13 @@ import { NotificationsService } from '../../core/services/notifications.service'
               [(ngModel)]="searchTerm"
               (keyup.enter)="onSearch()"
               placeholder="Rechercher par nom, e-mail, ville ou matricule..."
-              class="block w-full rounded-xl border border-slate-200 pl-9 pr-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              class="block w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
             />
           </div>
           <button
             type="button"
             (click)="onSearch()"
-            class="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             Rechercher
           </button>
@@ -226,21 +242,40 @@ import { NotificationsService } from '../../core/services/notifications.service'
         </div>
 
         @if (loading()) {
-          <div class="p-10 text-center text-sm text-slate-500">Chargement des clients...</div>
+          <div class="p-6 space-y-3">
+            @for (row of [1, 2, 3, 4]; track row) {
+              <div class="flex items-center gap-4">
+                <div class="h-10 w-10 rounded-xl skeleton-shimmer shrink-0"></div>
+                <div class="flex-1 space-y-2">
+                  <div class="h-3.5 w-48 rounded skeleton-shimmer"></div>
+                  <div class="h-3 w-32 rounded skeleton-shimmer"></div>
+                </div>
+                <div class="h-3.5 w-28 rounded skeleton-shimmer hidden sm:block"></div>
+              </div>
+            }
+          </div>
         } @else if (clients().length === 0) {
-          <div class="p-12 text-center">
-            <div class="mx-auto h-12 w-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+          <div class="p-14 text-center">
+            <div class="mx-auto h-12 w-12 rounded-2xl bg-indigo-50 text-indigo-500 ring-1 ring-indigo-100 flex items-center justify-center">
               <lucide-icon [img]="UsersIcon" class="w-6 h-6" />
             </div>
-            <h3 class="mt-3 text-sm font-semibold text-slate-900">Aucun client trouvé</h3>
-            <p class="mt-1 text-sm text-slate-500">
+            <h3 class="mt-3 text-sm font-bold text-slate-900">Aucun client trouvé</h3>
+            <p class="mt-1 text-xs text-slate-500 max-w-xs mx-auto">
               Ajoutez votre premier client pour commencer à émettre des devis et factures.
             </p>
+            <button
+              type="button"
+              (click)="openCreateForm()"
+              class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+            >
+              <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
+              <span>Ajouter un client</span>
+            </button>
           </div>
         } @else {
           <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
-              <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <table class="min-w-full divide-y divide-slate-200/80 text-sm">
+              <thead class="bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th class="px-5 py-3.5">Client</th>
                   <th class="px-5 py-3.5">Contact</th>
@@ -251,20 +286,30 @@ import { NotificationsService } from '../../core/services/notifications.service'
               </thead>
               <tbody class="divide-y divide-slate-100 bg-white">
                 @for (client of clients(); track client.id) {
-                  <tr class="hover:bg-slate-50/70">
+                  <tr class="hover:bg-slate-50/80 transition-colors">
                     <td class="px-5 py-3.5">
-                      <p class="font-semibold text-slate-900">{{ client.companyName }}</p>
-                      @if (client.contactName) {
-                        <p class="text-xs text-slate-500">{{ client.contactName }}</p>
-                      }
+                      <div class="flex items-center gap-3">
+                        <div
+                          class="h-9 w-9 rounded-xl ring-1 flex items-center justify-center text-xs font-bold shrink-0"
+                          [class]="avatarClass(client.companyName)"
+                        >
+                          {{ clientInitials(client.companyName) }}
+                        </div>
+                        <div class="min-w-0">
+                          <p class="font-semibold text-slate-900 truncate">{{ client.companyName }}</p>
+                          @if (client.contactName) {
+                            <p class="text-xs text-slate-500 truncate">{{ client.contactName }}</p>
+                          }
+                        </div>
+                      </div>
                     </td>
                     <td class="px-5 py-3.5 space-y-1">
-                      <div class="flex items-center gap-1.5 text-slate-700">
+                      <div class="flex items-center gap-1.5 text-slate-700 text-xs">
                         <lucide-icon [img]="MailIcon" class="w-3.5 h-3.5 text-slate-400" />
                         <span>{{ client.email }}</span>
                       </div>
                       @if (client.phone) {
-                        <div class="flex items-center gap-1.5 text-xs text-slate-500">
+                        <div class="flex items-center gap-1.5 text-xs text-slate-500 money">
                           <lucide-icon [img]="PhoneIcon" class="w-3.5 h-3.5 text-slate-400" />
                           <span>{{ client.phone }}</span>
                         </div>
@@ -283,7 +328,7 @@ import { NotificationsService } from '../../core/services/notifications.service'
                     <td class="px-5 py-3.5">
                       <p class="text-slate-700 text-xs font-mono">{{ client.taxNumber || '—' }}</p>
                       @if (client.defaultPaymentTermsDays !== null) {
-                        <p class="mt-0.5 text-[11px] text-slate-500">
+                        <p class="mt-0.5 text-[11px] text-slate-500 money">
                           Échéance : {{ client.defaultPaymentTermsDays }} j
                         </p>
                       }
@@ -292,7 +337,7 @@ import { NotificationsService } from '../../core/services/notifications.service'
                       <button
                         type="button"
                         (click)="openEditForm(client)"
-                        class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                        class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
                       >
                         <lucide-icon [img]="PencilIcon" class="w-3.5 h-3.5" />
                         <span>Modifier</span>
@@ -302,7 +347,7 @@ import { NotificationsService } from '../../core/services/notifications.service'
                           <button
                             type="button"
                             (click)="onDeleteClient(client)"
-                            class="inline-flex items-center gap-1 rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer"
+                            class="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer"
                           >
                             Confirmer
                           </button>
@@ -318,7 +363,7 @@ import { NotificationsService } from '../../core/services/notifications.service'
                             type="button"
                             (click)="confirmDeleteId.set(client.id)"
                             title="Archiver ce client"
-                            class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                            class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                           >
                             <lucide-icon [img]="Trash2Icon" class="w-3.5 h-3.5" />
                             <span>Archiver</span>
@@ -334,7 +379,7 @@ import { NotificationsService } from '../../core/services/notifications.service'
 
           @if (totalPages() > 1) {
             <div class="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
-              <span>Page {{ page() }} sur {{ totalPages() }} · {{ totalCount() }} résultats</span>
+              <span class="money">Page {{ page() }} sur {{ totalPages() }} · {{ totalCount() }} résultats</span>
               <div class="flex items-center gap-2">
                 <button
                   type="button"
@@ -377,7 +422,6 @@ export class ClientsPageComponent implements OnInit {
   protected readonly PencilIcon = Pencil;
   protected readonly Trash2Icon = Trash2;
   protected readonly AlertCircleIcon = AlertCircle;
-  protected readonly XIcon = X;
   protected readonly ChevronLeftIcon = ChevronLeft;
   protected readonly ChevronRightIcon = ChevronRight;
 
@@ -420,6 +464,21 @@ export class ClientsPageComponent implements OnInit {
     return [client.city, client.country].filter(Boolean).join(', ');
   }
 
+  protected clientInitials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'CL';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+
+  protected avatarClass(name: string): string {
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+      hash = (hash * 31 + name.charCodeAt(i)) | 0;
+    }
+    return AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length];
+  }
+
   protected clearSearch(): void {
     this.searchTerm = '';
     this.page.set(1);
@@ -451,11 +510,6 @@ export class ClientsPageComponent implements OnInit {
   }
 
   protected openCreateForm(): void {
-    if (this.showForm() && !this.editingClientId()) {
-      this.closeForm();
-      return;
-    }
-
     this.editingClientId.set(null);
     this.clientForm.reset({
       companyName: '',

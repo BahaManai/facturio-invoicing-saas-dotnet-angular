@@ -36,340 +36,373 @@ import { formatMoney } from '../../core/utils/format.utils';
   selector: 'app-invoice-editor',
   imports: [FormsModule, RouterLink, LucideAngularModule],
   template: `
-    <div class="max-w-6xl mx-auto space-y-6">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <a
-            [routerLink]="invoiceId() ? ['/app/invoices', invoiceId()] : ['/app/invoices']"
-            class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-500"
-          >
-            <lucide-icon [img]="ArrowLeftIcon" class="w-3.5 h-3.5" />
-            <span>Retour aux factures</span>
-          </a>
-          <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-            {{ invoiceId() ? 'Modifier la facture ' + invoiceNumber() : 'Nouvelle facture' }}
-          </h1>
-        </div>
+    <div class="max-w-7xl mx-auto space-y-6">
+      <div>
+        <a
+          [routerLink]="invoiceId() ? ['/app/invoices', invoiceId()] : ['/app/invoices']"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-500"
+        >
+          <lucide-icon [img]="ArrowLeftIcon" class="w-3.5 h-3.5" />
+          <span>Retour aux factures</span>
+        </a>
+        <h1 class="mt-1 font-display text-2xl font-bold tracking-tight text-slate-900">
+          {{ invoiceId() ? 'Modifier la facture ' + invoiceNumber() : 'Nouvelle facture' }}
+        </h1>
       </div>
 
       @if (errorMessage()) {
-        <div class="flex items-start gap-2.5 rounded-xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200">
+        <div class="flex items-start gap-2.5 rounded-xl bg-rose-50 p-4 text-sm text-rose-700 ring-1 ring-rose-200">
           <lucide-icon [img]="AlertCircleIcon" class="w-4 h-4 mt-0.5 shrink-0" />
           <span>{{ errorMessage() }}</span>
         </div>
       }
 
       @if (loading()) {
-        <div class="rounded-2xl bg-white p-10 text-center text-sm text-slate-500 ring-1 ring-slate-200/80">
-          Chargement des données...
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-8 card-fintech rounded-2xl p-6 h-80 skeleton-shimmer"></div>
+          <div class="lg:col-span-4 card-fintech rounded-2xl p-6 h-64 skeleton-shimmer"></div>
         </div>
       } @else {
-        <form (ngSubmit)="onSave(false)" class="space-y-6">
-          <!-- Metadata card -->
-          <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200/80 space-y-4">
-            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">
-              Informations de facturation
-            </h2>
+        <form (ngSubmit)="onSave(false)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left 8 columns -->
+          <div class="lg:col-span-8 space-y-5">
+            <!-- Metadata card -->
+            <div class="card-fintech rounded-2xl p-6 space-y-4">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                1. Facturation &amp; Échéance
+              </h2>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              <div class="sm:col-span-2">
-                <label class="block text-sm font-medium text-slate-700">Client *</label>
-                <select
-                  name="clientId"
-                  [ngModel]="clientId()"
-                  (ngModelChange)="onClientChange($event)"
-                  required
-                  class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                >
-                  <option value="" disabled>— Sélectionner un client —</option>
-                  @for (client of clients(); track client.id) {
-                    <option [value]="client.id">{{ client.companyName }} ({{ client.email }})</option>
-                  }
-                </select>
-              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    Client *
+                  </label>
+                  <select
+                    name="clientId"
+                    [ngModel]="clientId()"
+                    (ngModelChange)="onClientChange($event)"
+                    required
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
+                  >
+                    <option value="" disabled>— Sélectionner un client —</option>
+                    @for (client of clients(); track client.id) {
+                      <option [value]="client.id">{{ client.companyName }} ({{ client.email }})</option>
+                    }
+                  </select>
+                </div>
 
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Date d'émission *</label>
-                <input
-                  type="date"
-                  name="issueDate"
-                  [ngModel]="issueDate()"
-                  (ngModelChange)="issueDate.set($event)"
-                  required
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                />
-              </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    Date d'émission *
+                  </label>
+                  <input
+                    type="date"
+                    name="issueDate"
+                    [ngModel]="issueDate()"
+                    (ngModelChange)="issueDate.set($event)"
+                    required
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
+                  />
+                </div>
 
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Date d'échéance *</label>
-                <input
-                  type="date"
-                  name="dueDate"
-                  [ngModel]="dueDate()"
-                  (ngModelChange)="dueDate.set($event)"
-                  required
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                />
-              </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    Date d'échéance *
+                  </label>
+                  <input
+                    type="date"
+                    name="dueDate"
+                    [ngModel]="dueDate()"
+                    (ngModelChange)="dueDate.set($event)"
+                    required
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
+                  />
+                </div>
 
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Devise *</label>
-                <select
-                  name="currency"
-                  [ngModel]="currency()"
-                  (ngModelChange)="currency.set($event)"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                >
-                  <option value="TND">TND — Dinar Tunisien</option>
-                  <option value="EUR">EUR — Euro</option>
-                  <option value="USD">USD — Dollar US</option>
-                </select>
-              </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    Devise *
+                  </label>
+                  <select
+                    name="currency"
+                    [ngModel]="currency()"
+                    (ngModelChange)="currency.set($event)"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
+                  >
+                    <option value="TND">TND — Dinar Tunisien</option>
+                    <option value="EUR">EUR — Euro</option>
+                    <option value="USD">USD — Dollar US</option>
+                  </select>
+                </div>
 
-              <div>
-                <label class="block text-sm font-medium text-slate-700">
-                  Timbre fiscal ({{ currency() }})
-                </label>
-                <input
-                  type="number"
-                  step="0.001"
-                  min="0"
-                  name="stampDutyAmount"
-                  [ngModel]="stampDutyAmount()"
-                  (ngModelChange)="stampDutyAmount.set(+$event)"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                />
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    Timbre fiscal ({{ currency() }})
+                  </label>
+                  <input
+                    type="number"
+                    step="0.001"
+                    min="0"
+                    name="stampDutyAmount"
+                    [ngModel]="stampDutyAmount()"
+                    (ngModelChange)="stampDutyAmount.set(+$event)"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          <!-- Multi-line editor -->
-          <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200/80 space-y-4">
-            <div class="flex items-center justify-between">
-              <div>
-                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">
-                  Lignes de la facture
-                </h2>
-                <p class="text-xs text-slate-500">
-                  Ajoutez des prestations depuis le catalogue ou saisissez des lignes personnalisées.
-                </p>
+            <!-- Multi-line editor -->
+            <div class="card-fintech rounded-2xl p-6 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    2. Lignes de facturation ({{ lines().length }})
+                  </h2>
+                  <p class="mt-0.5 text-xs text-slate-500">
+                    Ajoutez des prestations depuis le catalogue ou saisissez des lignes libres.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  (click)="addLine()"
+                  class="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
+                  <span>Ajouter une ligne</span>
+                </button>
               </div>
-              <button
-                type="button"
-                (click)="addLine()"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
-              >
-                <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
-                <span>Ajouter une ligne</span>
-              </button>
-            </div>
 
-            <div class="space-y-3">
-              @for (line of lines(); track $index; let idx = $index) {
-                <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
-                  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
-                    <div class="lg:col-span-3">
-                      <label class="block text-xs font-medium text-slate-600">Catalogue (optionnel)</label>
-                      <select
-                        [name]="'catalog-' + idx"
-                        [ngModel]="line.catalogItemId ?? ''"
-                        (ngModelChange)="onCatalogSelect(idx, $event)"
-                        class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs focus:border-indigo-500 focus:outline-none"
-                      >
-                        <option value="">— Ligne libre —</option>
-                        @for (cat of catalogItems(); track cat.id) {
-                          <option [value]="cat.id">
-                            {{ cat.code ? '[' + cat.code + '] ' : '' }}{{ cat.name }} ({{ formatAmount(cat.unitPrice) }})
-                          </option>
-                        }
-                      </select>
-                    </div>
-
-                    <div class="lg:col-span-5">
-                      <label class="block text-xs font-medium text-slate-600">Désignation *</label>
-                      <input
-                        type="text"
-                        [name]="'desc-' + idx"
-                        [ngModel]="line.description"
-                        (ngModelChange)="updateLine(idx, 'description', $event)"
-                        placeholder="Ex. Abonnement maintenance mensuelle"
-                        required
-                        class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                      />
-                    </div>
-
-                    <div class="lg:col-span-2">
-                      <label class="block text-xs font-medium text-slate-600">Unité</label>
-                      <input
-                        type="text"
-                        [name]="'unit-' + idx"
-                        [ngModel]="line.unit"
-                        (ngModelChange)="updateLine(idx, 'unit', $event)"
-                        class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                      />
-                    </div>
-
-                    <div class="lg:col-span-2 flex justify-end">
+              <div class="space-y-3">
+                @for (line of lines(); track $index; let idx = $index) {
+                  <div class="rounded-xl border border-slate-200/90 bg-slate-50/50 p-4 space-y-3 animate-fade-up">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="inline-flex items-center rounded-md bg-white px-2 py-0.5 text-[11px] font-mono font-semibold text-slate-500 ring-1 ring-slate-200">
+                        Ligne #{{ idx + 1 }}
+                      </span>
                       <button
                         type="button"
                         (click)="removeLine(idx)"
                         [disabled]="lines().length <= 1"
-                        class="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-30 cursor-pointer"
+                        class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-30 cursor-pointer"
                       >
-                        <lucide-icon [img]="Trash2Icon" class="w-4 h-4" />
+                        <lucide-icon [img]="Trash2Icon" class="w-3.5 h-3.5" />
                         <span>Retirer</span>
                       </button>
                     </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                      <div class="sm:col-span-4">
+                        <label class="block text-[11px] font-semibold text-slate-500">Catalogue</label>
+                        <select
+                          [name]="'catalog-' + idx"
+                          [ngModel]="line.catalogItemId ?? ''"
+                          (ngModelChange)="onCatalogSelect(idx, $event)"
+                          class="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                        >
+                          <option value="">— Ligne libre —</option>
+                          @for (cat of catalogItems(); track cat.id) {
+                            <option [value]="cat.id">
+                              {{ cat.code ? '[' + cat.code + '] ' : '' }}{{ cat.name }} ({{ formatAmount(cat.unitPrice) }})
+                            </option>
+                          }
+                        </select>
+                      </div>
+
+                      <div class="sm:col-span-6">
+                        <label class="block text-[11px] font-semibold text-slate-500">Désignation *</label>
+                        <input
+                          type="text"
+                          [name]="'desc-' + idx"
+                          [ngModel]="line.description"
+                          (ngModelChange)="updateLine(idx, 'description', $event)"
+                          placeholder="Ex. Abonnement maintenance mensuelle"
+                          required
+                          class="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
+
+                      <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-semibold text-slate-500">Unité</label>
+                        <input
+                          type="text"
+                          [name]="'unit-' + idx"
+                          [ngModel]="line.unit"
+                          (ngModelChange)="updateLine(idx, 'unit', $event)"
+                          class="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 items-end">
+                      <div>
+                        <label class="block text-[11px] font-semibold text-slate-500">Quantité *</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0.01"
+                          [name]="'qty-' + idx"
+                          [ngModel]="line.quantity"
+                          (ngModelChange)="updateLine(idx, 'quantity', +$event)"
+                          class="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm money focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label class="block text-[11px] font-semibold text-slate-500">PU HT ({{ currency() }}) *</label>
+                        <input
+                          type="number"
+                          step="0.001"
+                          min="0"
+                          [name]="'price-' + idx"
+                          [ngModel]="line.unitPrice"
+                          (ngModelChange)="updateLine(idx, 'unitPrice', +$event)"
+                          class="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm money focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label class="block text-[11px] font-semibold text-slate-500">Remise (%)</label>
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          max="100"
+                          [name]="'disc-' + idx"
+                          [ngModel]="line.discountRate"
+                          (ngModelChange)="updateLine(idx, 'discountRate', +$event)"
+                          class="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm money focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label class="block text-[11px] font-semibold text-slate-500">TVA (%)</label>
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          max="100"
+                          [name]="'vat-' + idx"
+                          [ngModel]="line.vatRate"
+                          (ngModelChange)="updateLine(idx, 'vatRate', +$event)"
+                          class="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm money focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
+
+                      <div class="text-right pb-1.5">
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total TTC</p>
+                        <p class="text-sm font-bold text-slate-900 money">
+                          {{ formatAmount(lineTotal(line)) }}
+                        </p>
+                      </div>
+                    </div>
                   </div>
-
-                  <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 items-end">
-                    <div>
-                      <label class="block text-xs font-medium text-slate-600">Quantité *</label>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        [name]="'qty-' + idx"
-                        [ngModel]="line.quantity"
-                        (ngModelChange)="updateLine(idx, 'quantity', +$event)"
-                        class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label class="block text-xs font-medium text-slate-600">PU HT ({{ currency() }}) *</label>
-                      <input
-                        type="number"
-                        step="0.001"
-                        min="0"
-                        [name]="'price-' + idx"
-                        [ngModel]="line.unitPrice"
-                        (ngModelChange)="updateLine(idx, 'unitPrice', +$event)"
-                        class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label class="block text-xs font-medium text-slate-600">Remise (%)</label>
-                      <input
-                        type="number"
-                        step="0.5"
-                        min="0"
-                        max="100"
-                        [name]="'disc-' + idx"
-                        [ngModel]="line.discountRate"
-                        (ngModelChange)="updateLine(idx, 'discountRate', +$event)"
-                        class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label class="block text-xs font-medium text-slate-600">TVA (%)</label>
-                      <input
-                        type="number"
-                        step="0.5"
-                        min="0"
-                        max="100"
-                        [name]="'vat-' + idx"
-                        [ngModel]="line.vatRate"
-                        (ngModelChange)="updateLine(idx, 'vatRate', +$event)"
-                        class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                      />
-                    </div>
-
-                    <div class="text-right pb-1.5">
-                      <p class="text-[11px] uppercase tracking-wider text-slate-400">Total ligne TTC</p>
-                      <p class="text-sm font-bold text-slate-900">
-                        {{ formatAmount(lineTotal(line)) }}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              }
+                }
+              </div>
             </div>
 
-            <!-- Live Totals Summary -->
-            <div class="pt-4 border-t border-slate-100 flex justify-end">
-              <div class="w-full sm:w-96 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/80 space-y-2 text-sm">
+            <!-- Notes -->
+            <div class="card-fintech rounded-2xl p-6">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Notes de facturation
+              </label>
+              <textarea
+                rows="2"
+                name="notes"
+                [ngModel]="notes()"
+                (ngModelChange)="notes.set($event)"
+                placeholder="Référence bon de commande, modalités de règlement..."
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- Right 4 columns: Sticky Financial Summary -->
+          <div class="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+            <div class="card-fintech rounded-2xl overflow-hidden">
+              <div class="bg-[#0b1120] px-5 py-4 text-white flex items-center justify-between">
+                <span class="font-display text-sm font-bold">Récapitulatif Facture</span>
+                <span class="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-indigo-200">
+                  {{ currency() }}
+                </span>
+              </div>
+
+              <div class="p-5 space-y-3 text-sm">
                 <div class="flex justify-between text-slate-600">
                   <span>Sous-total HT</span>
-                  <span class="font-medium text-slate-900">{{ formatAmount(totals().subtotalAmount) }}</span>
+                  <span class="font-semibold text-slate-900 money">{{ formatAmount(totals().subtotalAmount) }}</span>
                 </div>
+
                 @if (totals().discountAmount > 0) {
                   <div class="flex justify-between text-emerald-700 text-xs">
                     <span>Remises accordées</span>
-                    <span>-{{ formatAmount(totals().discountAmount) }}</span>
+                    <span class="font-semibold money">-{{ formatAmount(totals().discountAmount) }}</span>
                   </div>
                 }
-                @for (vat of totals().vatBreakdown; track vat.rate) {
-                  <div class="flex justify-between text-slate-600 text-xs">
-                    <span>TVA {{ vat.rate }}% (base {{ formatAmount(vat.baseAmount) }})</span>
-                    <span>{{ formatAmount(vat.vatAmount) }}</span>
+
+                @if (totals().vatBreakdown.length > 0) {
+                  <div class="pt-2 border-t border-slate-100 space-y-1.5">
+                    @for (vat of totals().vatBreakdown; track vat.rate) {
+                      <div class="flex justify-between text-slate-500 text-xs">
+                        <span>TVA {{ vat.rate }}% (base {{ formatAmount(vat.baseAmount) }})</span>
+                        <span class="font-medium text-slate-700 money">{{ formatAmount(vat.vatAmount) }}</span>
+                      </div>
+                    }
                   </div>
                 }
+
                 @if (totals().stampDutyAmount > 0) {
                   <div class="flex justify-between text-slate-600 text-xs">
                     <span>Timbre fiscal</span>
-                    <span>{{ formatAmount(totals().stampDutyAmount) }}</span>
+                    <span class="font-semibold text-slate-800 money">{{ formatAmount(totals().stampDutyAmount) }}</span>
                   </div>
                 }
-                <div class="pt-2 border-t border-slate-200 flex justify-between items-baseline">
+
+                <div class="pt-3 border-t border-slate-200 flex justify-between items-baseline">
                   <span class="font-semibold text-slate-900">Net à payer TTC</span>
-                  <span class="text-xl font-bold text-indigo-700">{{ formatAmount(totals().totalAmount) }}</span>
+                  <span class="font-display text-2xl font-bold text-indigo-700 money">
+                    {{ formatAmount(totals().totalAmount) }}
+                  </span>
+                </div>
+
+                <div class="pt-4 space-y-2">
+                  @if (invoiceId()) {
+                    <button
+                      type="submit"
+                      [disabled]="!canSubmit() || saving()"
+                      class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
+                    >
+                      <lucide-icon [img]="SaveIcon" class="w-4 h-4" />
+                      <span>{{ saving() ? 'Enregistrement...' : 'Mettre à jour le brouillon' }}</span>
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="onSave(true)"
+                      [disabled]="!canSubmit() || saving()"
+                      class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
+                    >
+                      <lucide-icon [img]="CheckCircle2Icon" class="w-4 h-4" />
+                      <span>{{ saving() ? 'Émission...' : 'Créer & Émettre immédiatement' }}</span>
+                    </button>
+                    <button
+                      type="submit"
+                      [disabled]="!canSubmit() || saving()"
+                      class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-all cursor-pointer"
+                    >
+                      <lucide-icon [img]="SaveIcon" class="w-3.5 h-3.5" />
+                      <span>Enregistrer en brouillon</span>
+                    </button>
+                  }
+                  <a
+                    [routerLink]="invoiceId() ? ['/app/invoices', invoiceId()] : ['/app/invoices']"
+                    class="w-full inline-flex items-center justify-center rounded-xl px-4 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 transition-colors"
+                  >
+                    Annuler
+                  </a>
                 </div>
               </div>
             </div>
-          </div>
-
-          <!-- Notes -->
-          <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200/80">
-            <label class="block text-sm font-medium text-slate-700">Notes de facturation</label>
-            <textarea
-              rows="2"
-              name="notes"
-              [ngModel]="notes()"
-              (ngModelChange)="notes.set($event)"
-              placeholder="Référence bon de commande, modalités de règlement..."
-              class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            ></textarea>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-end gap-3">
-            <a
-              [routerLink]="invoiceId() ? ['/app/invoices', invoiceId()] : ['/app/invoices']"
-              class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-200/60"
-            >
-              Annuler
-            </a>
-
-            @if (invoiceId()) {
-              <button
-                type="submit"
-                [disabled]="!canSubmit() || saving()"
-                class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
-              >
-                <lucide-icon [img]="SaveIcon" class="w-4 h-4" />
-                <span>{{ saving() ? 'Enregistrement...' : 'Mettre à jour le brouillon' }}</span>
-              </button>
-            } @else {
-              <button
-                type="submit"
-                [disabled]="!canSubmit() || saving()"
-                class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-              >
-                <lucide-icon [img]="SaveIcon" class="w-4 h-4" />
-                <span>Créer en brouillon</span>
-              </button>
-              <button
-                type="button"
-                (click)="onSave(true)"
-                [disabled]="!canSubmit() || saving()"
-                class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
-              >
-                <lucide-icon [img]="CheckCircle2Icon" class="w-4 h-4" />
-                <span>{{ saving() ? 'Émission...' : 'Créer & Émettre immédiatement' }}</span>
-              </button>
-            }
           </div>
         </form>
       }

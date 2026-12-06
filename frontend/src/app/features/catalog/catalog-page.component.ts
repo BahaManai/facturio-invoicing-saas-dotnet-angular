@@ -8,93 +8,77 @@ import {
   Package,
   Pencil,
   Plus,
-  Power,
   Search,
   Trash2,
-  X,
 } from 'lucide-angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { CatalogItem, extractApiErrorMessage } from '../../core/models/api.models';
 import { CatalogService } from '../../core/services/catalog.service';
 import { NotificationsService } from '../../core/services/notifications.service';
 import { formatMoney } from '../../core/utils/format.utils';
+import { SlideOverDrawerComponent } from '../../shared/components/slide-over-drawer.component';
 
 @Component({
   selector: 'app-catalog-page',
-  imports: [FormsModule, ReactiveFormsModule, LucideAngularModule],
+  imports: [FormsModule, ReactiveFormsModule, LucideAngularModule, SlideOverDrawerComponent],
   template: `
     <div class="max-w-6xl mx-auto space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Catalogue Produits &amp; Services</h1>
-          <p class="mt-1 text-sm text-slate-600">
-            Référentiel tarifaire réutilisable dans vos devis et factures
-            ({{ totalCount() }} article{{ totalCount() > 1 ? 's' : '' }}).
+          <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">
+            Catalogue Produits &amp; Services
+          </h1>
+          <p class="mt-1 text-sm text-slate-500">
+            Référentiel tarifaire HT réutilisable en 1 clic dans vos devis et factures
+            · <span class="money font-medium">{{ totalCount() }}</span> article{{ totalCount() > 1 ? 's' : '' }}.
           </p>
         </div>
 
         <button
           type="button"
           (click)="openCreateForm()"
-          class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors cursor-pointer"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] transition-all cursor-pointer"
         >
-          <lucide-icon [img]="showForm() && !editingItemId() ? XIcon : PlusIcon" class="w-4 h-4" />
-          <span>{{ showForm() && !editingItemId() ? 'Fermer le formulaire' : 'Nouvel article' }}</span>
+          <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
+          <span>Nouvel article</span>
         </button>
       </div>
 
       @if (errorMessage()) {
-        <div class="flex items-start gap-2.5 rounded-xl bg-red-50 p-3.5 text-sm text-red-700 ring-1 ring-red-200">
+        <div class="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3.5 text-sm text-rose-700 ring-1 ring-rose-200 animate-fade-up">
           <lucide-icon [img]="AlertCircleIcon" class="w-4 h-4 mt-0.5 shrink-0" />
           <span>{{ errorMessage() }}</span>
         </div>
       }
 
-      @if (showForm()) {
-        <form
-          [formGroup]="itemForm"
-          (ngSubmit)="onSaveItem()"
-          class="bg-white rounded-2xl p-6 shadow-sm ring-1 ring-slate-200/80 space-y-4"
-        >
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-semibold text-slate-900">
-              {{ editingItemId() ? 'Modifier un article du catalogue' : 'Ajouter un produit ou service' }}
-            </h2>
-            <button
-              type="button"
-              (click)="closeForm()"
-              class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
-            >
-              <lucide-icon [img]="XIcon" class="w-4 h-4" />
-            </button>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Slide-Over Drawer for Create / Edit -->
+      <app-slide-over-drawer
+        [open]="showForm()"
+        [title]="editingItemId() ? 'Modifier un article' : 'Nouvel article catalogue'"
+        subtitle="Définissez le tarif HT, l'unité et le taux de TVA par défaut."
+        (closed)="closeForm()"
+      >
+        <form [formGroup]="itemForm" (ngSubmit)="onSaveItem()" class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-sm font-medium text-slate-700">Code / SKU</label>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Code / SKU
+              </label>
               <input
                 type="text"
                 formControlName="code"
                 placeholder="Ex. DEV-DAY"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </div>
-
-            <div class="sm:col-span-2 lg:col-span-3">
-              <label class="block text-sm font-medium text-slate-700">Désignation *</label>
-              <input
-                type="text"
-                formControlName="name"
-                placeholder="Ex. Développement Full-Stack Senior"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm font-mono focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-slate-700">Unité *</label>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Unité *
+              </label>
               <select
                 formControlName="unit"
-                class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               >
                 <option value="unité">unité</option>
                 <option value="jour">jour</option>
@@ -104,8 +88,20 @@ import { formatMoney } from '../../core/utils/format.utils';
               </select>
             </div>
 
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Désignation *
+              </label>
+              <input
+                type="text"
+                formControlName="name"
+                placeholder="Ex. Développement Full-Stack Senior"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
+              />
+            </div>
+
             <div>
-              <label class="block text-sm font-medium text-slate-700">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
                 Prix unitaire HT ({{ currency() }}) *
               </label>
               <input
@@ -113,70 +109,75 @@ import { formatMoney } from '../../core/utils/format.utils';
                 step="0.001"
                 min="0"
                 formControlName="unitPrice"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-slate-700">TVA par défaut (%) *</label>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                TVA par défaut (%) *
+              </label>
               <input
                 type="number"
                 step="0.5"
                 min="0"
                 max="100"
                 formControlName="defaultVatRate"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
             </div>
 
             @if (editingItemId()) {
-              <div class="flex items-end pb-2">
-                <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+              <div class="sm:col-span-2">
+                <label class="inline-flex items-center gap-2.5 text-sm font-medium text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
                     formControlName="isActive"
                     class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                   />
-                  <span>Article actif</span>
+                  <span>Article actif (proposé dans les éditeurs de devis et factures)</span>
                 </label>
               </div>
             }
 
-            <div class="sm:col-span-2 lg:col-span-4">
-              <label class="block text-sm font-medium text-slate-700">Description détaillée</label>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Description détaillée
+              </label>
               <textarea
-                rows="2"
+                rows="3"
                 formControlName="description"
-                placeholder="Détails optionnels affichés lors de la sélection..."
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                placeholder="Détails optionnels affichés dans le catalogue..."
+                class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               ></textarea>
             </div>
           </div>
 
-          <div class="flex justify-end gap-3 pt-2">
+          <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
             <button
               type="button"
               (click)="closeForm()"
-              class="rounded-xl px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
+              class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
             >
               Annuler
             </button>
             <button
               type="submit"
               [disabled]="itemForm.invalid || saving()"
-              class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+              class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
             >
-              {{ saving() ? 'Enregistrement...' : editingItemId() ? 'Mettre à jour' : 'Créer l\'article' }}
+              {{ saving() ? 'Enregistrement...' : editingItemId() ? 'Mettre à jour' : 'Créer l’article' }}
             </button>
           </div>
         </form>
-      }
+      </app-slide-over-drawer>
 
-      <div class="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/80 overflow-hidden">
+      <!-- Table Card -->
+      <div class="card-fintech rounded-2xl overflow-hidden">
         <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-3 flex-1">
             <div class="relative flex-1 min-w-[220px] max-w-md">
-              <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+              <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
                 <lucide-icon [img]="SearchIcon" class="w-4 h-4" />
               </div>
               <input
@@ -184,19 +185,19 @@ import { formatMoney } from '../../core/utils/format.utils';
                 [(ngModel)]="searchTerm"
                 (keyup.enter)="onFilterChange()"
                 placeholder="Rechercher par code, nom ou description..."
-                class="block w-full rounded-xl border border-slate-200 pl-9 pr-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="block w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
             </div>
             <button
               type="button"
               (click)="onFilterChange()"
-              class="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               Filtrer
             </button>
           </div>
 
-          <label class="inline-flex items-center gap-2 text-sm text-slate-600 cursor-pointer">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
             <input
               type="checkbox"
               [(ngModel)]="activeOnly"
@@ -208,37 +209,55 @@ import { formatMoney } from '../../core/utils/format.utils';
         </div>
 
         @if (loading()) {
-          <div class="p-10 text-center text-sm text-slate-500">Chargement du catalogue...</div>
+          <div class="p-6 space-y-3">
+            @for (row of [1, 2, 3, 4]; track row) {
+              <div class="flex items-center justify-between gap-4">
+                <div class="space-y-2 flex-1">
+                  <div class="h-3.5 w-56 rounded skeleton-shimmer"></div>
+                  <div class="h-3 w-40 rounded skeleton-shimmer"></div>
+                </div>
+                <div class="h-4 w-24 rounded skeleton-shimmer"></div>
+              </div>
+            }
+          </div>
         } @else if (items().length === 0) {
-          <div class="p-12 text-center">
-            <div class="mx-auto h-12 w-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+          <div class="p-14 text-center">
+            <div class="mx-auto h-12 w-12 rounded-2xl bg-indigo-50 text-indigo-500 ring-1 ring-indigo-100 flex items-center justify-center">
               <lucide-icon [img]="PackageIcon" class="w-6 h-6" />
             </div>
-            <h3 class="mt-3 text-sm font-semibold text-slate-900">Aucun article dans le catalogue</h3>
-            <p class="mt-1 text-sm text-slate-500">
+            <h3 class="mt-3 text-sm font-bold text-slate-900">Aucun article dans le catalogue</h3>
+            <p class="mt-1 text-xs text-slate-500 max-w-xs mx-auto">
               Créez vos prestations et produits pour accélérer la saisie de vos devis et factures.
             </p>
+            <button
+              type="button"
+              (click)="openCreateForm()"
+              class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+            >
+              <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
+              <span>Créer un article</span>
+            </button>
           </div>
         } @else {
           <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
-              <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <table class="min-w-full divide-y divide-slate-200/80 text-sm">
+              <thead class="bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th class="px-5 py-3.5">Code / Article</th>
                   <th class="px-5 py-3.5">Unité</th>
-                  <th class="px-5 py-3.5 text-right">PU HT</th>
+                  <th class="px-5 py-3.5 text-right">Tarif HT / TTC</th>
                   <th class="px-5 py-3.5 text-right">TVA</th>
-                  <th class="px-5 py-3.5">Statut</th>
+                  <th class="px-5 py-3.5">Actif</th>
                   <th class="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 bg-white">
                 @for (item of items(); track item.id) {
-                  <tr class="hover:bg-slate-50/70" [class.opacity-60]="!item.isActive">
+                  <tr class="hover:bg-slate-50/80 transition-colors" [class.opacity-60]="!item.isActive">
                     <td class="px-5 py-3.5">
                       <div class="flex items-center gap-2">
                         @if (item.code) {
-                          <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-mono font-semibold text-slate-700">
+                          <span class="rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-mono font-semibold text-slate-700 ring-1 ring-slate-200/80">
                             {{ item.code }}
                           </span>
                         }
@@ -248,36 +267,37 @@ import { formatMoney } from '../../core/utils/format.utils';
                         <p class="mt-0.5 text-xs text-slate-500 line-clamp-1">{{ item.description }}</p>
                       }
                     </td>
-                    <td class="px-5 py-3.5 text-slate-600">{{ item.unit }}</td>
-                    <td class="px-5 py-3.5 text-right font-semibold text-slate-900">
-                      {{ formatAmount(item.unitPrice) }}
+                    <td class="px-5 py-3.5 text-slate-600 text-xs">{{ item.unit }}</td>
+                    <td class="px-5 py-3.5 text-right money">
+                      <p class="font-semibold text-slate-900">{{ formatAmount(item.unitPrice) }}</p>
+                      <p class="text-[11px] text-slate-400">
+                        TTC {{ formatAmount(item.unitPrice * (1 + item.defaultVatRate / 100)) }}
+                      </p>
                     </td>
-                    <td class="px-5 py-3.5 text-right text-slate-600">{{ item.defaultVatRate }}%</td>
+                    <td class="px-5 py-3.5 text-right text-slate-600 text-xs money">
+                      {{ item.defaultVatRate }}%
+                    </td>
                     <td class="px-5 py-3.5">
-                      <span
-                        class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset"
-                        [class]="
-                          item.isActive
-                            ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                            : 'bg-slate-100 text-slate-600 ring-slate-200'
-                        "
+                      <button
+                        type="button"
+                        role="switch"
+                        [attr.aria-checked]="item.isActive"
+                        (click)="onToggleActive(item)"
+                        [title]="item.isActive ? 'Désactiver cet article' : 'Réactiver cet article'"
+                        class="relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                        [class]="item.isActive ? 'bg-emerald-500' : 'bg-slate-300'"
                       >
-                        {{ item.isActive ? 'Actif' : 'Inactif' }}
-                      </span>
+                        <span
+                          class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition duration-200 mt-0.5"
+                          [class]="item.isActive ? 'translate-x-4.5' : 'translate-x-0.5'"
+                        ></span>
+                      </button>
                     </td>
                     <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1">
                       <button
                         type="button"
-                        (click)="onToggleActive(item)"
-                        [title]="item.isActive ? 'Désactiver' : 'Réactiver'"
-                        class="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
-                      >
-                        <lucide-icon [img]="PowerIcon" class="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
                         (click)="openEditForm(item)"
-                        class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 cursor-pointer"
+                        class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 cursor-pointer"
                       >
                         <lucide-icon [img]="PencilIcon" class="w-3.5 h-3.5" />
                         <span>Modifier</span>
@@ -287,7 +307,7 @@ import { formatMoney } from '../../core/utils/format.utils';
                           <button
                             type="button"
                             (click)="onDeleteItem(item)"
-                            class="inline-flex items-center rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer"
+                            class="inline-flex items-center rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer"
                           >
                             Confirmer
                           </button>
@@ -302,7 +322,7 @@ import { formatMoney } from '../../core/utils/format.utils';
                           <button
                             type="button"
                             (click)="confirmDeleteId.set(item.id)"
-                            class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                            class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
                           >
                             <lucide-icon [img]="Trash2Icon" class="w-3.5 h-3.5" />
                             <span>Archiver</span>
@@ -318,7 +338,7 @@ import { formatMoney } from '../../core/utils/format.utils';
 
           @if (totalPages() > 1) {
             <div class="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
-              <span>Page {{ page() }} sur {{ totalPages() }} · {{ totalCount() }} résultats</span>
+              <span class="money">Page {{ page() }} sur {{ totalPages() }} · {{ totalCount() }} résultats</span>
               <div class="flex items-center gap-2">
                 <button
                   type="button"
@@ -357,9 +377,7 @@ export class CatalogPageComponent implements OnInit {
   protected readonly PackageIcon = Package;
   protected readonly PencilIcon = Pencil;
   protected readonly Trash2Icon = Trash2;
-  protected readonly PowerIcon = Power;
   protected readonly AlertCircleIcon = AlertCircle;
-  protected readonly XIcon = X;
   protected readonly ChevronLeftIcon = ChevronLeft;
   protected readonly ChevronRightIcon = ChevronRight;
 
@@ -429,11 +447,6 @@ export class CatalogPageComponent implements OnInit {
   }
 
   protected openCreateForm(): void {
-    if (this.showForm() && !this.editingItemId()) {
-      this.closeForm();
-      return;
-    }
-
     const defaultVat = this.authService.tenant()?.defaultVatRate ?? 19;
     this.editingItemId.set(null);
     this.itemForm.reset({

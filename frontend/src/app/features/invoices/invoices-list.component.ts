@@ -32,16 +32,18 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
     <div class="max-w-7xl mx-auto space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Factures &amp; Encaissements</h1>
-          <p class="mt-1 text-sm text-slate-600">
+          <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">
+            Factures &amp; Encaissements
+          </h1>
+          <p class="mt-1 text-sm text-slate-500">
             Numérotation séquentielle, verrouillage comptable et suivi des paiements
-            ({{ totalCount() }} facture{{ totalCount() > 1 ? 's' : '' }}).
+            · <span class="money font-medium">{{ totalCount() }}</span> facture{{ totalCount() > 1 ? 's' : '' }}.
           </p>
         </div>
 
         <a
           routerLink="/app/invoices/new"
-          class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] transition-all"
         >
           <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
           <span>Nouvelle facture</span>
@@ -49,13 +51,13 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
       </div>
 
       @if (errorMessage()) {
-        <div class="flex items-start gap-2.5 rounded-xl bg-red-50 p-3.5 text-sm text-red-700 ring-1 ring-red-200">
+        <div class="flex items-start gap-2.5 rounded-xl bg-rose-50 p-3.5 text-sm text-rose-700 ring-1 ring-rose-200">
           <lucide-icon [img]="AlertCircleIcon" class="w-4 h-4 mt-0.5 shrink-0" />
           <span>{{ errorMessage() }}</span>
         </div>
       }
 
-      <div class="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/80 overflow-hidden">
+      <div class="card-fintech rounded-2xl overflow-hidden">
         <!-- Filters -->
         <div class="p-4 border-b border-slate-100 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -64,11 +66,11 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                 <button
                   type="button"
                   (click)="selectStatus(opt.value)"
-                  class="rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+                  class="rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer"
                   [class]="
                     selectedStatus() === opt.value
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
                   "
                 >
                   {{ opt.label }}
@@ -89,7 +91,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
 
           <div class="flex flex-wrap items-center gap-3">
             <div class="relative flex-1 min-w-[220px] max-w-md">
-              <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+              <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
                 <lucide-icon [img]="SearchIcon" class="w-4 h-4" />
               </div>
               <input
@@ -97,13 +99,13 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                 [(ngModel)]="searchTerm"
                 (keyup.enter)="onFilterChange()"
                 placeholder="Rechercher par numéro (FAC-...) ou client..."
-                class="block w-full rounded-xl border border-slate-200 pl-9 pr-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                class="block w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
             </div>
             <button
               type="button"
               (click)="onFilterChange()"
-              class="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               Rechercher
             </button>
@@ -111,19 +113,28 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
         </div>
 
         @if (loading()) {
-          <div class="p-10 text-center text-sm text-slate-500">Chargement des factures...</div>
+          <div class="p-6 space-y-3">
+            @for (row of [1, 2, 3, 4]; track row) {
+              <div class="flex items-center justify-between gap-4">
+                <div class="h-4 w-32 rounded skeleton-shimmer"></div>
+                <div class="h-4 w-44 rounded skeleton-shimmer flex-1 max-w-xs"></div>
+                <div class="h-5 w-24 rounded-full skeleton-shimmer"></div>
+                <div class="h-4 w-28 rounded skeleton-shimmer"></div>
+              </div>
+            }
+          </div>
         } @else if (invoices().length === 0) {
-          <div class="p-12 text-center">
-            <div class="mx-auto h-12 w-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+          <div class="p-14 text-center">
+            <div class="mx-auto h-12 w-12 rounded-2xl bg-indigo-50 text-indigo-500 ring-1 ring-indigo-100 flex items-center justify-center">
               <lucide-icon [img]="ReceiptIcon" class="w-6 h-6" />
             </div>
-            <h3 class="mt-3 text-sm font-semibold text-slate-900">Aucune facture trouvée</h3>
-            <p class="mt-1 text-sm text-slate-500">
+            <h3 class="mt-3 text-sm font-bold text-slate-900">Aucune facture trouvée</h3>
+            <p class="mt-1 text-xs text-slate-500 max-w-xs mx-auto">
               Créez une nouvelle facture directe ou convertissez un devis accepté.
             </p>
             <a
               routerLink="/app/invoices/new"
-              class="mt-4 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
             >
               <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
               <span>Créer une facture</span>
@@ -131,21 +142,21 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
           </div>
         } @else {
           <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
-              <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <table class="min-w-full divide-y divide-slate-200/80 text-sm">
+              <thead class="bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th class="px-5 py-3.5">Numéro</th>
                   <th class="px-5 py-3.5">Client</th>
                   <th class="px-5 py-3.5">Dates</th>
                   <th class="px-5 py-3.5">Statut</th>
                   <th class="px-5 py-3.5 text-right">Total TTC</th>
-                  <th class="px-5 py-3.5 text-right">Encaissé / Reste</th>
+                  <th class="px-5 py-3.5 text-right">Encaissement</th>
                   <th class="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 bg-white">
                 @for (inv of invoices(); track inv.id) {
-                  <tr class="hover:bg-slate-50/70">
+                  <tr class="hover:bg-slate-50/80 transition-colors">
                     <td class="px-5 py-3.5">
                       <div class="flex items-center gap-1.5">
                         <a
@@ -155,17 +166,14 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                           {{ inv.invoiceNumber }}
                         </a>
                         @if (inv.isLocked) {
-                          <span
-                            title="Facture verrouillée comptablement"
-                            class="text-slate-400"
-                          >
+                          <span title="Facture verrouillée comptablement" class="text-slate-400">
                             <lucide-icon [img]="LockIcon" class="w-3.5 h-3.5" />
                           </span>
                         }
                       </div>
                     </td>
-                    <td class="px-5 py-3.5 font-medium text-slate-900">{{ inv.clientName }}</td>
-                    <td class="px-5 py-3.5 text-xs text-slate-600">
+                    <td class="px-5 py-3.5 font-semibold text-slate-900">{{ inv.clientName }}</td>
+                    <td class="px-5 py-3.5 text-xs text-slate-600 money">
                       <p>Émise le {{ inv.issueDate | date: 'dd/MM/yyyy' }}</p>
                       <p [class]="inv.status === 'Overdue' ? 'text-rose-600 font-semibold' : 'text-slate-400'">
                         Échéance {{ inv.dueDate | date: 'dd/MM/yyyy' }}
@@ -174,23 +182,41 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                     <td class="px-5 py-3.5">
                       <app-status-badge kind="invoice" [value]="inv.status" />
                     </td>
-                    <td class="px-5 py-3.5 text-right font-semibold text-slate-900">
+                    <td class="px-5 py-3.5 text-right font-semibold text-slate-900 money">
                       {{ formatAmount(inv.totalAmount, inv.currency) }}
                     </td>
-                    <td class="px-5 py-3.5 text-right text-xs">
-                      <p class="text-emerald-700 font-medium">
-                        Payé : {{ formatAmount(inv.amountPaid, inv.currency) }}
-                      </p>
-                      @if (inv.remainingAmount > 0 && inv.status !== 'Cancelled') {
-                        <p [class]="inv.status === 'Overdue' ? 'text-rose-600 font-semibold' : 'text-amber-700'">
-                          Reste : {{ formatAmount(inv.remainingAmount, inv.currency) }}
-                        </p>
-                      }
+                    <td class="px-5 py-3.5 text-right">
+                      <div class="inline-flex flex-col items-end min-w-[120px] gap-1">
+                        <span class="text-xs font-semibold text-emerald-700 money">
+                          {{ formatAmount(inv.amountPaid, inv.currency) }}
+                        </span>
+                        <div class="h-1.5 w-24 rounded-full bg-slate-100 overflow-hidden">
+                          <div
+                            class="h-full rounded-full transition-all"
+                            [class]="
+                              inv.status === 'Paid'
+                                ? 'bg-emerald-500'
+                                : inv.status === 'Overdue'
+                                  ? 'bg-rose-400'
+                                  : 'bg-indigo-500'
+                            "
+                            [style.width.%]="paidRatio(inv)"
+                          ></div>
+                        </div>
+                        @if (inv.remainingAmount > 0 && inv.status !== 'Cancelled') {
+                          <span
+                            class="text-[11px] money"
+                            [class]="inv.status === 'Overdue' ? 'text-rose-600 font-semibold' : 'text-amber-700'"
+                          >
+                            Reste {{ formatAmount(inv.remainingAmount, inv.currency) }}
+                          </span>
+                        }
+                      </div>
                     </td>
                     <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1">
                       <a
                         [routerLink]="['/app/invoices', inv.id]"
-                        class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                       >
                         <lucide-icon [img]="EyeIcon" class="w-3.5 h-3.5" />
                         <span>Ouvrir</span>
@@ -198,7 +224,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                       @if (inv.status === 'Draft' && !inv.isLocked) {
                         <a
                           [routerLink]="['/app/invoices', inv.id, 'edit']"
-                          class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50"
+                          class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50"
                         >
                           <lucide-icon [img]="PencilIcon" class="w-3.5 h-3.5" />
                           <span>Éditer</span>
@@ -222,7 +248,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
 
           @if (totalPages() > 1) {
             <div class="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
-              <span>Page {{ page() }} sur {{ totalPages() }} · {{ totalCount() }} résultats</span>
+              <span class="money">Page {{ page() }} sur {{ totalPages() }} · {{ totalCount() }} résultats</span>
               <div class="flex items-center gap-2">
                 <button
                   type="button"
@@ -346,6 +372,11 @@ export class InvoicesListComponent implements OnInit {
         this.notifications.notifyLocal('Erreur PDF', extractApiErrorMessage(err), 'Error');
       },
     });
+  }
+
+  protected paidRatio(inv: InvoiceSummary): number {
+    if (inv.totalAmount <= 0) return 0;
+    return Math.min(100, Math.round((inv.amountPaid / inv.totalAmount) * 100));
   }
 
   protected formatAmount(amount: number, currency: string): string {
