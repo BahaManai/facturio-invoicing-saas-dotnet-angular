@@ -7,59 +7,79 @@ import {
   Building2,
   CheckCircle2,
   Download,
-  FileText,
   LucideAngularModule,
+  ShieldCheck,
   XCircle,
 } from 'lucide-angular';
 import { PublicQuote, extractApiErrorMessage } from '../../core/models/api.models';
 import { PublicPortalService } from '../../core/services/public-portal.service';
 import { downloadBlob, formatMoney } from '../../core/utils/format.utils';
+import { FacturioLogoComponent } from '../../shared/components/facturio-logo.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge.component';
 
 @Component({
   selector: 'app-public-quote-page',
-  imports: [FormsModule, DatePipe, LucideAngularModule, StatusBadgeComponent],
+  imports: [
+    FormsModule,
+    DatePipe,
+    LucideAngularModule,
+    StatusBadgeComponent,
+    FacturioLogoComponent,
+  ],
   template: `
-    <div class="min-h-screen bg-slate-100 py-8 px-4 sm:px-6 lg:px-8">
-      <div class="max-w-4xl mx-auto space-y-6">
-        <!-- Brand strip -->
-        <div class="flex items-center justify-between text-xs text-slate-500">
-          <div class="inline-flex items-center gap-2">
-            <div class="h-7 w-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
-              <lucide-icon [img]="FileTextIcon" class="w-4 h-4" />
-            </div>
-            <span class="font-semibold text-slate-700">Portail Client Sécurisé · Facturio</span>
-          </div>
-          <span>Consultation publique</span>
+    <div class="min-h-screen bg-[#eef2f7] bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.09),_transparent_55%)] py-8 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-4xl mx-auto space-y-6 animate-fade-up">
+        <!-- Brand & Trust Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+          <app-facturio-logo size="sm" theme="light" subtitle="Portail Client" />
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 font-medium text-slate-600 ring-1 ring-slate-200/80">
+            <lucide-icon [img]="ShieldCheckIcon" class="w-3.5 h-3.5 text-emerald-600" />
+            <span>Lien chiffré · Accès direct</span>
+          </span>
         </div>
 
         @if (errorMessage()) {
-          <div class="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-red-200 text-center space-y-3">
-            <div class="mx-auto h-12 w-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center">
+          <div class="rounded-2xl bg-white p-10 shadow-sm ring-1 ring-rose-200 text-center space-y-3">
+            <div class="mx-auto h-12 w-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
               <lucide-icon [img]="AlertCircleIcon" class="w-6 h-6" />
             </div>
-            <h1 class="text-lg font-semibold text-slate-900">Lien invalide ou expiré</h1>
+            <h1 class="font-display text-lg font-bold text-slate-900">Lien invalide ou expiré</h1>
             <p class="text-sm text-slate-600">{{ errorMessage() }}</p>
           </div>
         } @else if (loading()) {
-          <div class="rounded-2xl bg-white p-12 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">
-            Chargement de votre devis...
+          <div class="rounded-2xl bg-white p-8 shadow-lg ring-1 ring-slate-200 space-y-4">
+            <div class="h-24 w-full rounded-xl skeleton-shimmer"></div>
+            <div class="h-44 w-full rounded-xl skeleton-shimmer"></div>
           </div>
         } @else if (quote(); as q) {
-          <!-- Decision feedback banner -->
+          <!-- Animated SVG Checkmark Confirmation Banner -->
           @if (responseFeedback()) {
-            <div class="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200 flex items-center gap-3 text-sm text-emerald-900">
-              <lucide-icon [img]="CheckCircle2Icon" class="w-5 h-5 text-emerald-600 shrink-0" />
-              <span>{{ responseFeedback() }}</span>
+            <div class="rounded-2xl bg-white p-5 shadow-md ring-1 ring-emerald-200 flex items-center gap-4 animate-fade-up">
+              <div class="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200 flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 28 28" fill="none" class="w-6 h-6" aria-hidden="true">
+                  <path
+                    d="M6.5 14.5l5 5 10-11"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="animate-check-draw"
+                  />
+                </svg>
+              </div>
+              <div>
+                <p class="font-display text-sm font-bold text-emerald-900">Décision enregistrée</p>
+                <p class="text-xs text-emerald-800 mt-0.5">{{ responseFeedback() }}</p>
+              </div>
             </div>
           }
 
-          <!-- Document card -->
-          <div class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/90 overflow-hidden">
+          <!-- Official Paper Sheet Document -->
+          <div class="relative rounded-3xl bg-white shadow-[0_20px_60px_-20px_rgba(15,23,42,0.18)] ring-1 ring-slate-200/90 overflow-hidden">
             <!-- Header -->
-            <div class="p-6 sm:p-8 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
-              <div class="space-y-1">
-                <div class="inline-flex items-center gap-2 text-indigo-300 text-xs font-semibold uppercase tracking-wider">
+            <div class="relative p-6 sm:p-9 bg-[#0b1120] bg-ledger-grid text-white flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
+              <div class="space-y-1.5">
+                <div class="inline-flex items-center gap-2 text-indigo-300 text-xs font-bold uppercase tracking-wider">
                   <lucide-icon [img]="Building2Icon" class="w-4 h-4" />
                   <span>{{ q.company.legalName || q.company.name }}</span>
                 </div>
@@ -80,16 +100,29 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
               </div>
 
               <div class="sm:text-right space-y-2">
-                <p class="text-xs uppercase tracking-wider text-slate-400">Devis commercial</p>
-                <p class="text-2xl font-bold font-mono">{{ q.quoteNumber }}</p>
-                <div>
+                <div class="flex sm:justify-end items-center gap-2">
+                  <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+                    Devis commercial
+                  </p>
+                  @if (q.status === 'Accepted' || q.status === 'Converted') {
+                    <span class="rounded-md border-2 border-emerald-400/70 px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-widest text-emerald-300 -rotate-2">
+                      Accepté
+                    </span>
+                  } @else if (q.status === 'Rejected') {
+                    <span class="rounded-md border-2 border-rose-400/70 px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-widest text-rose-300 -rotate-2">
+                      Refusé
+                    </span>
+                  }
+                </div>
+                <p class="text-2xl font-bold font-mono tracking-tight">{{ q.quoteNumber }}</p>
+                <div class="flex sm:justify-end">
                   <app-status-badge kind="quote" [value]="q.status" />
                 </div>
                 <button
                   type="button"
                   (click)="onDownloadPdf()"
                   [disabled]="busy()"
-                  class="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 px-3.5 py-2 text-xs font-semibold text-white transition-colors cursor-pointer"
+                  class="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/15 active:scale-[0.98] transition-all cursor-pointer"
                 >
                   <lucide-icon [img]="DownloadIcon" class="w-4 h-4" />
                   <span>Télécharger le PDF</span>
@@ -98,10 +131,10 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             </div>
 
             <!-- Parties & Dates -->
-            <div class="p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-2 gap-6 border-b border-slate-100 bg-slate-50/50 text-sm">
+            <div class="p-6 sm:p-9 grid grid-cols-1 sm:grid-cols-2 gap-6 border-b border-slate-100 bg-slate-50/50 text-sm">
               <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Destinataire</p>
-                <p class="mt-1 font-semibold text-slate-900">{{ q.client.companyName }}</p>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Destinataire</p>
+                <p class="mt-1 font-display font-bold text-slate-900">{{ q.client.companyName }}</p>
                 @if (q.client.contactName) {
                   <p class="text-xs text-slate-600">À l'attention de {{ q.client.contactName }}</p>
                 }
@@ -111,15 +144,18 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                 }
               </div>
 
-              <div class="sm:text-right space-y-1 text-xs text-slate-600">
+              <div class="sm:text-right space-y-1 text-xs text-slate-600 money">
                 <p>Date d'émission : <strong class="text-slate-900">{{ q.issueDate | date: 'dd/MM/yyyy' }}</strong></p>
                 <p>Valide jusqu'au : <strong class="text-slate-900">{{ q.validUntil | date: 'dd/MM/yyyy' }}</strong></p>
                 @if (q.acceptedAt) {
-                  <p class="text-emerald-700 font-semibold pt-1">
-                    Signé le {{ q.acceptedAt | date: 'dd/MM/yyyy HH:mm' }}
-                    @if (q.acceptedByName) {
-                      par {{ q.acceptedByName }}
-                    }
+                  <p class="inline-flex items-center gap-1 text-emerald-700 font-semibold pt-1.5">
+                    <lucide-icon [img]="CheckCircle2Icon" class="w-3.5 h-3.5" />
+                    <span>
+                      Signé le {{ q.acceptedAt | date: 'dd/MM/yyyy HH:mm' }}
+                      @if (q.acceptedByName) {
+                        par {{ q.acceptedByName }}
+                      }
+                    </span>
                   </p>
                 }
               </div>
@@ -127,24 +163,24 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
 
             <!-- Items -->
             <div class="overflow-x-auto">
-              <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <table class="min-w-full divide-y divide-slate-200/80 text-sm">
+                <thead class="bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th class="px-6 py-3.5">Désignation</th>
+                    <th class="px-6 sm:px-9 py-3.5">Désignation</th>
                     <th class="px-4 py-3.5 text-right">Qté</th>
                     <th class="px-4 py-3.5 text-right">PU HT</th>
                     <th class="px-4 py-3.5 text-right">TVA</th>
-                    <th class="px-6 py-3.5 text-right">Total TTC</th>
+                    <th class="px-6 sm:px-9 py-3.5 text-right">Total TTC</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                   @for (item of q.items; track item.lineOrder) {
                     <tr>
-                      <td class="px-6 py-3.5 font-medium text-slate-900">{{ item.description }}</td>
-                      <td class="px-4 py-3.5 text-right text-slate-600">{{ item.quantity }} {{ item.unit }}</td>
-                      <td class="px-4 py-3.5 text-right text-slate-600">{{ formatAmount(item.unitPrice, q.currency) }}</td>
-                      <td class="px-4 py-3.5 text-right text-slate-600">{{ item.vatRate }}%</td>
-                      <td class="px-6 py-3.5 text-right font-semibold text-slate-900">{{ formatAmount(item.lineTotal, q.currency) }}</td>
+                      <td class="px-6 sm:px-9 py-4 font-medium text-slate-900">{{ item.description }}</td>
+                      <td class="px-4 py-4 text-right text-slate-600 money">{{ item.quantity }} {{ item.unit }}</td>
+                      <td class="px-4 py-4 text-right text-slate-600 money">{{ formatAmount(item.unitPrice, q.currency) }}</td>
+                      <td class="px-4 py-4 text-right text-slate-600 money">{{ item.vatRate }}%</td>
+                      <td class="px-6 sm:px-9 py-4 text-right font-semibold text-slate-900 money">{{ formatAmount(item.lineTotal, q.currency) }}</td>
                     </tr>
                   }
                 </tbody>
@@ -152,17 +188,17 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             </div>
 
             <!-- Totals -->
-            <div class="p-6 sm:p-8 bg-slate-50/60 border-t border-slate-100 flex flex-col md:flex-row justify-between gap-6">
+            <div class="p-6 sm:p-9 bg-slate-50/60 border-t border-slate-100 flex flex-col md:flex-row justify-between gap-6">
               <div class="space-y-3 text-xs text-slate-600 max-w-md">
                 @if (q.notes) {
                   <div>
-                    <p class="font-semibold text-slate-800">Notes</p>
+                    <p class="font-bold text-slate-800">Notes</p>
                     <p class="mt-0.5 whitespace-pre-line">{{ q.notes }}</p>
                   </div>
                 }
                 @if (q.termsAndConditions) {
                   <div>
-                    <p class="font-semibold text-slate-800">Conditions</p>
+                    <p class="font-bold text-slate-800">Conditions</p>
                     <p class="mt-0.5 whitespace-pre-line">{{ q.termsAndConditions }}</p>
                   </div>
                 }
@@ -171,32 +207,36 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
               <div class="w-full md:w-72 space-y-2 text-sm">
                 <div class="flex justify-between text-slate-600">
                   <span>Total HT</span>
-                  <span>{{ formatAmount(q.subtotalAmount, q.currency) }}</span>
+                  <span class="money font-medium text-slate-900">{{ formatAmount(q.subtotalAmount, q.currency) }}</span>
                 </div>
                 @if (q.discountAmount > 0) {
                   <div class="flex justify-between text-emerald-700 text-xs">
                     <span>Remises</span>
-                    <span>-{{ formatAmount(q.discountAmount, q.currency) }}</span>
+                    <span class="money">-{{ formatAmount(q.discountAmount, q.currency) }}</span>
                   </div>
                 }
                 <div class="flex justify-between text-slate-600">
                   <span>TVA</span>
-                  <span>{{ formatAmount(q.vatAmount, q.currency) }}</span>
+                  <span class="money font-medium text-slate-900">{{ formatAmount(q.vatAmount, q.currency) }}</span>
                 </div>
-                <div class="pt-2 border-t border-slate-200 flex justify-between items-baseline">
-                  <span class="font-semibold text-slate-900">Total TTC</span>
-                  <span class="text-xl font-bold text-indigo-700">{{ formatAmount(q.totalAmount, q.currency) }}</span>
+                <div class="pt-2.5 border-t border-slate-200 flex justify-between items-baseline">
+                  <span class="font-semibold text-slate-900">Net à payer TTC</span>
+                  <span class="font-display text-2xl font-bold text-indigo-700 money">
+                    {{ formatAmount(q.totalAmount, q.currency) }}
+                  </span>
                 </div>
               </div>
             </div>
 
             <!-- Client Decision Panel -->
             @if (q.canRespond) {
-              <div class="p-6 sm:p-8 border-t border-indigo-100 bg-indigo-50/60 space-y-4">
+              <div class="p-6 sm:p-9 border-t border-indigo-100 bg-gradient-to-r from-indigo-50/80 via-white to-emerald-50/60 space-y-4">
                 <div>
-                  <h2 class="text-base font-semibold text-slate-900">Votre décision sur ce devis</h2>
+                  <h2 class="font-display text-base font-bold text-slate-900">
+                    Valider ce devis en ligne
+                  </h2>
                   <p class="text-xs text-slate-600">
-                    Validez ou refusez directement en ligne. {{ q.company.name }} sera notifié en temps réel.
+                    Votre réponse est transmise instantanément et de façon sécurisée à {{ q.company.name }}.
                   </p>
                 </div>
 
@@ -205,13 +245,13 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                     type="text"
                     [(ngModel)]="signerName"
                     placeholder="Votre nom et prénom (signataire)"
-                    class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    class="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm shadow-2xs focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
                   />
                   <button
                     type="button"
                     (click)="onRespond(true)"
                     [disabled]="busy()"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
                   >
                     <lucide-icon [img]="CheckCircle2Icon" class="w-4 h-4" />
                     <span>Accepter ce devis</span>
@@ -220,7 +260,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                     type="button"
                     (click)="onRespond(false)"
                     [disabled]="busy()"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-300 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 cursor-pointer"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 transition-all cursor-pointer"
                   >
                     <lucide-icon [img]="XCircleIcon" class="w-4 h-4" />
                     <span>Refuser</span>
@@ -244,11 +284,11 @@ export class PublicQuotePageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly portalService = inject(PublicPortalService);
 
-  protected readonly FileTextIcon = FileText;
   protected readonly Building2Icon = Building2;
   protected readonly DownloadIcon = Download;
   protected readonly CheckCircle2Icon = CheckCircle2;
   protected readonly XCircleIcon = XCircle;
+  protected readonly ShieldCheckIcon = ShieldCheck;
   protected readonly AlertCircleIcon = AlertCircle;
 
   protected readonly quote = signal<PublicQuote | null>(null);

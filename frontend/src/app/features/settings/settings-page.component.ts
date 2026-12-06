@@ -6,10 +6,11 @@ import {
   Building2,
   ChevronLeft,
   ChevronRight,
+  FileText,
   History,
+  Landmark,
   LucideAngularModule,
   Plus,
-  Power,
   Save,
   ShieldCheck,
   Users,
@@ -23,31 +24,35 @@ import {
 } from '../../core/models/api.models';
 import { NotificationsService } from '../../core/services/notifications.service';
 import { SettingsService } from '../../core/services/settings.service';
+import { formatMoney } from '../../core/utils/format.utils';
+import { SlideOverDrawerComponent } from '../../shared/components/slide-over-drawer.component';
 
 type SettingsTab = 'company' | 'team' | 'audit';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [ReactiveFormsModule, DatePipe, LucideAngularModule],
+  imports: [ReactiveFormsModule, DatePipe, LucideAngularModule, SlideOverDrawerComponent],
   template: `
     <div class="max-w-6xl mx-auto space-y-6">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Paramètres &amp; Administration</h1>
-        <p class="mt-1 text-sm text-slate-600">
-          Profil fiscal du Tenant, gestion de l'équipe et traçabilité d'audit.
+        <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">
+          Paramètres &amp; Administration
+        </h1>
+        <p class="mt-1 text-sm text-slate-500">
+          Profil fiscal du Tenant, gestion des collaborateurs RBAC et traçabilité d'audit.
         </p>
       </div>
 
-      <!-- Tabs -->
-      <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      <!-- Segmented Pill Tabs -->
+      <div class="inline-flex flex-wrap gap-1 rounded-2xl bg-slate-200/60 p-1">
         <button
           type="button"
           (click)="switchTab('company')"
-          class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors cursor-pointer"
+          class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer"
           [class]="
             activeTab() === 'company'
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+              ? 'bg-white text-indigo-700 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
           "
         >
           <lucide-icon [img]="Building2Icon" class="w-4 h-4" />
@@ -58,11 +63,11 @@ type SettingsTab = 'company' | 'team' | 'audit';
           <button
             type="button"
             (click)="switchTab('team')"
-            class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors cursor-pointer"
+            class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer"
             [class]="
               activeTab() === 'team'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+                ? 'bg-white text-indigo-700 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             "
           >
             <lucide-icon [img]="UsersIcon" class="w-4 h-4" />
@@ -72,11 +77,11 @@ type SettingsTab = 'company' | 'team' | 'audit';
           <button
             type="button"
             (click)="switchTab('audit')"
-            class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors cursor-pointer"
+            class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer"
             [class]="
               activeTab() === 'audit'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+                ? 'bg-white text-indigo-700 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             "
           >
             <lucide-icon [img]="HistoryIcon" class="w-4 h-4" />
@@ -86,13 +91,13 @@ type SettingsTab = 'company' | 'team' | 'audit';
       </div>
 
       @if (errorMessage()) {
-        <div class="flex items-start gap-2.5 rounded-xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200">
+        <div class="flex items-start gap-2.5 rounded-xl bg-rose-50 p-4 text-sm text-rose-700 ring-1 ring-rose-200">
           <lucide-icon [img]="AlertCircleIcon" class="w-4 h-4 mt-0.5 shrink-0" />
           <span>{{ errorMessage() }}</span>
         </div>
       }
 
-      <!-- Tab 1: Company Fiscal Profile -->
+      <!-- Tab 1: Company Fiscal Profile + Live PDF Header Preview -->
       @if (activeTab() === 'company') {
         @if (!authService.isAdmin()) {
           <div class="rounded-xl bg-amber-50 p-3.5 text-xs text-amber-800 ring-1 ring-amber-200">
@@ -100,249 +105,331 @@ type SettingsTab = 'company' | 'team' | 'audit';
           </div>
         }
 
-        <form
-          [formGroup]="tenantForm"
-          (ngSubmit)="onSaveTenant()"
-          class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200/80 space-y-6"
-        >
-          <div>
-            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">
-              Identité &amp; Coordonnées (affichées sur les PDF &amp; le Portail Client)
-            </h2>
-            <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Nom commercial *</label>
-                <input
-                  type="text"
-                  formControlName="name"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Raison sociale</label>
-                <input
-                  type="text"
-                  formControlName="legalName"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Matricule fiscal / SIRET</label>
-                <input
-                  type="text"
-                  formControlName="taxId"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-slate-700">E-mail de contact *</label>
-                <input
-                  type="email"
-                  formControlName="email"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Téléphone</label>
-                <input
-                  type="text"
-                  formControlName="phone"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Adresse</label>
-                <input
-                  type="text"
-                  formControlName="address"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Ville</label>
-                <input
-                  type="text"
-                  formControlName="city"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Pays</label>
-                <input
-                  type="text"
-                  formControlName="country"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div class="pt-4 border-t border-slate-100">
-            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">
-              Paramètres de facturation &amp; Numérotation
-            </h2>
-            <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Devise par défaut *</label>
-                <select
-                  formControlName="defaultCurrency"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                >
-                  <option value="TND">TND — Dinar Tunisien</option>
-                  <option value="EUR">EUR — Euro</option>
-                  <option value="USD">USD — Dollar US</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-slate-700">TVA par défaut (%) *</label>
-                <input
-                  type="number"
-                  step="0.5"
-                  formControlName="defaultVatRate"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Timbre fiscal par défaut</label>
-                <input
-                  type="number"
-                  step="0.001"
-                  formControlName="stampDutyAmount"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Préfixe Devis *</label>
-                <input
-                  type="text"
-                  formControlName="quotePrefix"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Préfixe Factures *</label>
-                <input
-                  type="text"
-                  formControlName="invoicePrefix"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-slate-700">Délai de paiement (jours) *</label>
-                <input
-                  type="number"
-                  formControlName="defaultPaymentTermsDays"
-                  class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div class="pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <form
+            [formGroup]="tenantForm"
+            (ngSubmit)="onSaveTenant()"
+            class="lg:col-span-8 card-fintech rounded-2xl p-6 space-y-6"
+          >
             <div>
-              <label class="block text-sm font-medium text-slate-700">Coordonnées bancaires (RIB / IBAN)</label>
-              <textarea
-                rows="3"
-                formControlName="bankDetails"
-                placeholder="Ex. BIAT — RIB : 08 123 0004567890123 45"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-              ></textarea>
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-slate-700">Mentions légales pied de page PDF</label>
-              <textarea
-                rows="3"
-                formControlName="legalFooterNote"
-                placeholder="Ex. SARL au capital de 50 000 TND · RNE B0123452020"
-                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-              ></textarea>
-            </div>
-          </div>
-
-          @if (authService.isAdmin()) {
-            <div class="flex justify-end">
-              <button
-                type="submit"
-                [disabled]="tenantForm.invalid || savingTenant()"
-                class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
-              >
-                <lucide-icon [img]="SaveIcon" class="w-4 h-4" />
-                <span>{{ savingTenant() ? 'Enregistrement...' : 'Enregistrer le profil fiscal' }}</span>
-              </button>
-            </div>
-          }
-        </form>
-      }
-
-      <!-- Tab 2: Team Users -->
-      @if (activeTab() === 'team' && authService.isAdmin()) {
-        <div class="space-y-6">
-          <div class="flex justify-end">
-            <button
-              type="button"
-              (click)="showCreateUser.set(!showCreateUser())"
-              class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 cursor-pointer"
-            >
-              <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
-              <span>{{ showCreateUser() ? 'Fermer' : 'Ajouter un collaborateur' }}</span>
-            </button>
-          </div>
-
-          @if (showCreateUser()) {
-            <form
-              [formGroup]="userForm"
-              (ngSubmit)="onCreateUser()"
-              class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200/80 space-y-4"
-            >
-              <h2 class="text-base font-semibold text-slate-900">Nouveau compte utilisateur</h2>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                1. Identité &amp; Coordonnées
+              </h2>
+              <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block text-sm font-medium text-slate-700">Prénom *</label>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Nom commercial *</label>
                   <input
                     type="text"
-                    formControlName="firstName"
-                    class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    formControlName="name"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-slate-700">Nom *</label>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Raison sociale</label>
                   <input
                     type="text"
-                    formControlName="lastName"
-                    class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    formControlName="legalName"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-slate-700">Rôle *</label>
-                  <select
-                    formControlName="role"
-                    class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
-                  >
-                    <option value="Staff">Staff (Gestion quotidienne)</option>
-                    <option value="TenantAdmin">TenantAdmin (Accès complet)</option>
-                  </select>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Matricule fiscal / SIRET</label>
+                  <input
+                    type="text"
+                    formControlName="taxId"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm font-mono focus:bg-white focus:border-indigo-500 focus:outline-none"
+                  />
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-slate-700">E-mail *</label>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">E-mail de contact *</label>
                   <input
                     type="email"
                     formControlName="email"
-                    class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
-                <div class="sm:col-span-2">
-                  <label class="block text-sm font-medium text-slate-700">
-                    Mot de passe initial * (8+ car., majuscule, minuscule, chiffre)
-                  </label>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Téléphone</label>
                   <input
-                    type="password"
-                    formControlName="password"
-                    placeholder="Ex. Facturio2026"
-                    class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    type="text"
+                    formControlName="phone"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Adresse</label>
+                  <input
+                    type="text"
+                    formControlName="address"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Ville</label>
+                  <input
+                    type="text"
+                    formControlName="city"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Pays</label>
+                  <input
+                    type="text"
+                    formControlName="country"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
               </div>
-              <div class="flex justify-end gap-2">
+            </div>
+
+            <div class="pt-4 border-t border-slate-100">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                2. Paramètres de facturation &amp; Numérotation
+              </h2>
+              <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Devise *</label>
+                  <select
+                    formControlName="defaultCurrency"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
+                  >
+                    <option value="TND">TND</option>
+                    <option value="EUR">EUR</option>
+                    <option value="USD">USD</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">TVA défaut (%) *</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    formControlName="defaultVatRate"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Timbre fiscal</label>
+                  <input
+                    type="number"
+                    step="0.001"
+                    formControlName="stampDutyAmount"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Préfixe Devis *</label>
+                  <input
+                    type="text"
+                    formControlName="quotePrefix"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm font-mono focus:bg-white focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Préfixe Factures *</label>
+                  <input
+                    type="text"
+                    formControlName="invoicePrefix"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm font-mono focus:bg-white focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Échéance (j) *</label>
+                  <input
+                    type="number"
+                    formControlName="defaultPaymentTermsDays"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  Coordonnées bancaires (RIB / IBAN)
+                </label>
+                <textarea
+                  rows="3"
+                  formControlName="bankDetails"
+                  placeholder="Ex. BIAT — RIB : 08 123 0004567890123 45"
+                  class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-xs font-mono focus:bg-white focus:border-indigo-500 focus:outline-none"
+                ></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  Mentions légales pied de page PDF
+                </label>
+                <textarea
+                  rows="3"
+                  formControlName="legalFooterNote"
+                  placeholder="Ex. SARL au capital de 50 000 TND · RNE B0123452020"
+                  class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-xs focus:bg-white focus:border-indigo-500 focus:outline-none"
+                ></textarea>
+              </div>
+            </div>
+
+            @if (authService.isAdmin()) {
+              <div class="flex justify-end pt-2">
+                <button
+                  type="submit"
+                  [disabled]="tenantForm.invalid || savingTenant()"
+                  class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
+                >
+                  <lucide-icon [img]="SaveIcon" class="w-4 h-4" />
+                  <span>{{ savingTenant() ? 'Enregistrement...' : 'Enregistrer le profil fiscal' }}</span>
+                </button>
+              </div>
+            }
+          </form>
+
+          <!-- Live Document Header Preview Card -->
+          <div class="lg:col-span-4 lg:sticky lg:top-24">
+            <div class="card-fintech rounded-2xl overflow-hidden">
+              <div class="bg-[#0b1120] px-5 py-4 text-white flex items-center justify-between">
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold">
+                  <lucide-icon [img]="FileTextIcon" class="w-4 h-4 text-indigo-400" />
+                  <span>Aperçu En-tête PDF</span>
+                </span>
+                <span class="font-mono text-[10px] text-indigo-300">TEMPS RÉEL</span>
+              </div>
+              <div class="p-5 space-y-4 text-xs">
+                <div class="space-y-1">
+                  <p class="font-display text-base font-bold text-slate-900">
+                    {{ tenantForm.controls.legalName.value || tenantForm.controls.name.value || 'Votre Entreprise' }}
+                  </p>
+                  @if (tenantForm.controls.taxId.value) {
+                    <p class="font-mono text-[11px] text-slate-500">MF : {{ tenantForm.controls.taxId.value }}</p>
+                  }
+                  <p class="text-slate-600">
+                    {{ tenantForm.controls.email.value }}
+                    @if (tenantForm.controls.phone.value) {
+                      · {{ tenantForm.controls.phone.value }}
+                    }
+                  </p>
+                  @if (tenantForm.controls.city.value || tenantForm.controls.country.value) {
+                    <p class="text-slate-500">
+                      {{ formatAddress(tenantForm.controls.address.value, tenantForm.controls.city.value, tenantForm.controls.country.value) }}
+                    </p>
+                  }
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
+                  <div class="rounded-lg bg-slate-50 p-2.5 ring-1 ring-slate-200/70">
+                    <p class="text-[10px] text-slate-400 uppercase font-semibold">Format Devis</p>
+                    <p class="mt-0.5 font-mono font-bold text-indigo-700">
+                      {{ (tenantForm.controls.quotePrefix.value || 'DEV').toUpperCase() }}-2026-0001
+                    </p>
+                  </div>
+                  <div class="rounded-lg bg-slate-50 p-2.5 ring-1 ring-slate-200/70">
+                    <p class="text-[10px] text-slate-400 uppercase font-semibold">Format Facture</p>
+                    <p class="mt-0.5 font-mono font-bold text-indigo-700">
+                      {{ (tenantForm.controls.invoicePrefix.value || 'FAC').toUpperCase() }}-2026-0001
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between text-[11px] text-slate-600 money">
+                  <span>TVA défaut : <strong>{{ tenantForm.controls.defaultVatRate.value }}%</strong></span>
+                  <span>
+                    Timbre : <strong>{{ formatStampPreview() }}</strong>
+                  </span>
+                </div>
+
+                @if (tenantForm.controls.bankDetails.value) {
+                  <div class="rounded-xl bg-indigo-50/60 p-3 ring-1 ring-indigo-100 space-y-1">
+                    <div class="flex items-center gap-1.5 text-[11px] font-semibold text-indigo-700">
+                      <lucide-icon [img]="LandmarkIcon" class="w-3.5 h-3.5" />
+                      <span>RIB / IBAN affiché sur Portail</span>
+                    </div>
+                    <p class="font-mono text-[11px] text-slate-700 break-words">
+                      {{ tenantForm.controls.bankDetails.value }}
+                    </p>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Tab 2: Team Users (with Slide-Over Drawer) -->
+      @if (activeTab() === 'team' && authService.isAdmin()) {
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <p class="text-xs text-slate-500">
+              Gérez les accès <strong class="text-slate-700">TenantAdmin</strong> et <strong class="text-slate-700">Staff</strong> de votre espace.
+            </p>
+            <button
+              type="button"
+              (click)="showCreateUser.set(true)"
+              class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
+              <span>Ajouter un collaborateur</span>
+            </button>
+          </div>
+
+          <app-slide-over-drawer
+            [open]="showCreateUser()"
+            title="Nouveau collaborateur"
+            subtitle="Créez un compte utilisateur rattaché à votre entreprise."
+            (closed)="showCreateUser.set(false)"
+          >
+            <form [formGroup]="userForm" (ngSubmit)="onCreateUser()" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Prénom *</label>
+                  <input
+                    type="text"
+                    formControlName="firstName"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Nom *</label>
+                  <input
+                    type="text"
+                    formControlName="lastName"
+                    class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Rôle *</label>
+                <select
+                  formControlName="role"
+                  class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
+                >
+                  <option value="Staff">Staff — Gestion quotidienne (Clients, Devis, Factures)</option>
+                  <option value="TenantAdmin">TenantAdmin — Accès complet &amp; Administration</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">E-mail *</label>
+                <input
+                  type="email"
+                  formControlName="email"
+                  placeholder="collaborateur@entreprise.tn"
+                  class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  Mot de passe initial *
+                </label>
+                <input
+                  type="password"
+                  formControlName="password"
+                  placeholder="8+ car., majuscule, minuscule, chiffre"
+                  class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
                 <button
                   type="button"
                   (click)="showCreateUser.set(false)"
@@ -353,111 +440,137 @@ type SettingsTab = 'company' | 'team' | 'audit';
                 <button
                   type="submit"
                   [disabled]="userForm.invalid || savingUser()"
-                  class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+                  class="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
                 >
                   {{ savingUser() ? 'Création...' : 'Créer le compte' }}
                 </button>
               </div>
             </form>
-          }
+          </app-slide-over-drawer>
 
-          <div class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 overflow-hidden">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
-              <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
-                <tr>
-                  <th class="px-5 py-3.5">Utilisateur</th>
-                  <th class="px-5 py-3.5">Rôle</th>
-                  <th class="px-5 py-3.5">Statut</th>
-                  <th class="px-5 py-3.5">Dernière connexion</th>
-                  <th class="px-5 py-3.5 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 bg-white">
-                @for (u of users(); track u.id) {
-                  <tr>
-                    <td class="px-5 py-3.5">
-                      <p class="font-semibold text-slate-900">{{ u.fullName }}</p>
-                      <p class="text-xs text-slate-500">{{ u.email }}</p>
-                    </td>
-                    <td class="px-5 py-3.5">
-                      <span class="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200">
-                        <lucide-icon [img]="ShieldCheckIcon" class="w-3 h-3" />
-                        <span>{{ u.role }}</span>
-                      </span>
-                    </td>
-                    <td class="px-5 py-3.5">
-                      <span
-                        class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset"
-                        [class]="
-                          u.isActive
-                            ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                            : 'bg-slate-100 text-slate-500 ring-slate-200'
-                        "
-                      >
-                        {{ u.isActive ? 'Actif' : 'Désactivé' }}
-                      </span>
-                    </td>
-                    <td class="px-5 py-3.5 text-xs text-slate-500">
-                      {{ u.lastLoginAt ? (u.lastLoginAt | date: 'dd/MM/yyyy HH:mm') : 'Jamais' }}
-                    </td>
-                    <td class="px-5 py-3.5 text-right">
-                      @if (u.id !== authService.user()?.id) {
-                        <button
-                          type="button"
-                          (click)="onToggleUserStatus(u)"
-                          class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
-                        >
-                          <lucide-icon [img]="PowerIcon" class="w-3.5 h-3.5" />
-                          <span>{{ u.isActive ? 'Désactiver' : 'Réactiver' }}</span>
-                        </button>
-                      } @else {
-                        <span class="text-xs text-slate-400">Vous</span>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-      }
-
-      <!-- Tab 3: Audit Logs -->
-      @if (activeTab() === 'audit' && authService.isAdmin()) {
-        <div class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 overflow-hidden">
-          @if (loadingAudit()) {
-            <div class="p-10 text-center text-sm text-slate-500">Chargement du journal d'audit...</div>
-          } @else {
+          <div class="card-fintech rounded-2xl overflow-hidden">
             <div class="overflow-x-auto">
-              <table class="min-w-full divide-y divide-slate-200 text-xs">
-                <thead class="bg-slate-50 text-left font-semibold uppercase tracking-wider text-slate-500">
+              <table class="min-w-full divide-y divide-slate-200/80 text-sm">
+                <thead class="bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th class="px-5 py-3.5">Date &amp; Heure</th>
-                    <th class="px-5 py-3.5">Action</th>
-                    <th class="px-5 py-3.5">Entité</th>
-                    <th class="px-5 py-3.5">Détails</th>
+                    <th class="px-5 py-3.5">Collaborateur</th>
+                    <th class="px-5 py-3.5">Rôle</th>
+                    <th class="px-5 py-3.5">Dernière connexion</th>
+                    <th class="px-5 py-3.5 text-right">Accès actif</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
-                  @for (log of auditLogs(); track log.id) {
-                    <tr class="hover:bg-slate-50/70">
-                      <td class="px-5 py-3 whitespace-nowrap text-slate-600">
-                        {{ log.occurredAt | date: 'dd/MM/yyyy HH:mm:ss' }}
+                  @for (u of users(); track u.id) {
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                      <td class="px-5 py-3.5">
+                        <div class="flex items-center gap-3">
+                          <div class="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/70 flex items-center justify-center text-xs font-bold shrink-0">
+                            {{ initials(u.firstName, u.lastName) }}
+                          </div>
+                          <div>
+                            <p class="font-semibold text-slate-900">{{ u.fullName }}</p>
+                            <p class="text-xs text-slate-500">{{ u.email }}</p>
+                          </div>
+                        </div>
                       </td>
-                      <td class="px-5 py-3 font-mono font-semibold text-indigo-700">{{ log.action }}</td>
-                      <td class="px-5 py-3 text-slate-700">{{ log.entityName }}</td>
-                      <td class="px-5 py-3 font-mono text-[11px] text-slate-500 max-w-md truncate">
-                        {{ log.detailsJson || log.entityId || '—' }}
+                      <td class="px-5 py-3.5">
+                        <span
+                          class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset"
+                          [class]="
+                            u.role === 'TenantAdmin'
+                              ? 'bg-indigo-50 text-indigo-700 ring-indigo-200'
+                              : 'bg-slate-100 text-slate-700 ring-slate-200'
+                          "
+                        >
+                          <lucide-icon [img]="ShieldCheckIcon" class="w-3 h-3" />
+                          <span>{{ u.role }}</span>
+                        </span>
+                      </td>
+                      <td class="px-5 py-3.5 text-xs text-slate-500 money">
+                        {{ u.lastLoginAt ? (u.lastLoginAt | date: 'dd/MM/yyyy HH:mm') : 'Jamais connecté' }}
+                      </td>
+                      <td class="px-5 py-3.5 text-right">
+                        @if (u.id !== authService.user()?.id) {
+                          <button
+                            type="button"
+                            role="switch"
+                            [attr.aria-checked]="u.isActive"
+                            (click)="onToggleUserStatus(u)"
+                            class="relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors duration-200 cursor-pointer"
+                            [class]="u.isActive ? 'bg-emerald-500' : 'bg-slate-300'"
+                          >
+                            <span
+                              class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition duration-200 mt-0.5"
+                              [class]="u.isActive ? 'translate-x-4.5' : 'translate-x-0.5'"
+                            ></span>
+                          </button>
+                        } @else {
+                          <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">
+                            Vous
+                          </span>
+                        }
                       </td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      }
+
+      <!-- Tab 3: Visual Audit Timeline -->
+      @if (activeTab() === 'audit' && authService.isAdmin()) {
+        <div class="card-fintech rounded-2xl overflow-hidden">
+          @if (loadingAudit()) {
+            <div class="p-6 space-y-4">
+              @for (item of [1, 2, 3, 4]; track item) {
+                <div class="h-12 w-full rounded-xl skeleton-shimmer"></div>
+              }
+            </div>
+          } @else if (auditLogs().length === 0) {
+            <div class="p-12 text-center text-sm text-slate-500">Aucune entrée dans le journal d'audit.</div>
+          } @else {
+            <div class="p-6">
+              <ol class="relative border-l border-slate-200 ml-2.5 space-y-5">
+                @for (log of auditLogs(); track log.id) {
+                  <li class="ml-6">
+                    <span
+                      class="absolute -left-2 flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-white"
+                      [class]="auditDotClass(log.action)"
+                    ></span>
+                    <div class="rounded-xl bg-slate-50/70 p-3.5 ring-1 ring-slate-200/70 hover:bg-slate-50 transition-colors">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="font-mono text-xs font-bold text-slate-900">{{ log.action }}</span>
+                          <span class="rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
+                            {{ log.entityName }}
+                          </span>
+                        </div>
+                        <time class="text-[11px] text-slate-400 money">
+                          {{ log.occurredAt | date: 'dd/MM/yyyy · HH:mm:ss' }}
+                        </time>
+                      </div>
+
+                      @if (parseDetails(log.detailsJson).length > 0) {
+                        <div class="mt-2 flex flex-wrap gap-1.5">
+                          @for (entry of parseDetails(log.detailsJson); track entry.key) {
+                            <span class="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] text-slate-600 ring-1 ring-slate-200/80">
+                              <span class="text-slate-400">{{ entry.key }} :</span>
+                              <span class="font-mono font-medium text-slate-800">{{ entry.value }}</span>
+                            </span>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </li>
+                }
+              </ol>
+            </div>
 
             @if (auditTotalPages() > 1) {
-              <div class="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
-                <span>Page {{ auditPage() }} sur {{ auditTotalPages() }} · {{ auditTotalCount() }} entrées</span>
+              <div class="px-6 py-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                <span class="money">Page {{ auditPage() }} sur {{ auditTotalPages() }} · {{ auditTotalCount() }} entrées</span>
                 <div class="flex items-center gap-2">
                   <button
                     type="button"
@@ -495,9 +608,10 @@ export class SettingsPageComponent implements OnInit {
   protected readonly Building2Icon = Building2;
   protected readonly UsersIcon = Users;
   protected readonly HistoryIcon = History;
+  protected readonly FileTextIcon = FileText;
+  protected readonly LandmarkIcon = Landmark;
   protected readonly SaveIcon = Save;
   protected readonly PlusIcon = Plus;
-  protected readonly PowerIcon = Power;
   protected readonly ShieldCheckIcon = ShieldCheck;
   protected readonly AlertCircleIcon = AlertCircle;
   protected readonly ChevronLeftIcon = ChevronLeft;
@@ -563,6 +677,51 @@ export class SettingsPageComponent implements OnInit {
       this.loadUsers();
     } else if (tab === 'audit') {
       this.loadAuditLogs(1);
+    }
+  }
+
+  protected formatAddress(address: string, city: string, country: string): string {
+    return [address, city, country].filter(Boolean).join(', ');
+  }
+
+  protected formatStampPreview(): string {
+    return formatMoney(
+      Number(this.tenantForm.controls.stampDutyAmount.value) || 0,
+      this.tenantForm.controls.defaultCurrency.value || 'TND',
+    );
+  }
+
+  protected initials(firstName: string, lastName: string): string {
+    return `${firstName?.[0] ?? ''}${lastName?.[0] ?? ''}`.toUpperCase() || 'U';
+  }
+
+  protected auditDotClass(action: string): string {
+    const lower = action.toLowerCase();
+    if (lower.includes('paid') || lower.includes('payment') || lower.includes('accept')) {
+      return 'bg-emerald-500';
+    }
+    if (lower.includes('cancel') || lower.includes('reject') || lower.includes('delete')) {
+      return 'bg-rose-500';
+    }
+    if (lower.includes('reminder')) {
+      return 'bg-violet-500';
+    }
+    return 'bg-indigo-500';
+  }
+
+  protected parseDetails(detailsJson: string | null): { key: string; value: string }[] {
+    if (!detailsJson) return [];
+    try {
+      const parsed = JSON.parse(detailsJson) as Record<string, unknown>;
+      return Object.entries(parsed)
+        .filter(([, v]) => v !== null && v !== undefined && v !== '')
+        .slice(0, 6)
+        .map(([key, value]) => ({
+          key,
+          value: typeof value === 'object' ? JSON.stringify(value) : String(value),
+        }));
+    } catch {
+      return [{ key: 'détails', value: detailsJson }];
     }
   }
 

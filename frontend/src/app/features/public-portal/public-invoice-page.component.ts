@@ -4,50 +4,54 @@ import { ActivatedRoute } from '@angular/router';
 import {
   AlertCircle,
   Building2,
+  Check,
+  Copy,
   Download,
-  FileText,
   Landmark,
   LucideAngularModule,
+  ShieldCheck,
 } from 'lucide-angular';
 import { PublicInvoice, extractApiErrorMessage } from '../../core/models/api.models';
 import { PublicPortalService } from '../../core/services/public-portal.service';
 import { downloadBlob, formatMoney } from '../../core/utils/format.utils';
+import { FacturioLogoComponent } from '../../shared/components/facturio-logo.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge.component';
 
 @Component({
   selector: 'app-public-invoice-page',
-  imports: [DatePipe, LucideAngularModule, StatusBadgeComponent],
+  imports: [DatePipe, LucideAngularModule, StatusBadgeComponent, FacturioLogoComponent],
   template: `
-    <div class="min-h-screen bg-slate-100 py-8 px-4 sm:px-6 lg:px-8">
-      <div class="max-w-4xl mx-auto space-y-6">
-        <div class="flex items-center justify-between text-xs text-slate-500">
-          <div class="inline-flex items-center gap-2">
-            <div class="h-7 w-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
-              <lucide-icon [img]="FileTextIcon" class="w-4 h-4" />
-            </div>
-            <span class="font-semibold text-slate-700">Portail Client Sécurisé · Facturio</span>
-          </div>
-          <span>Consultation publique</span>
+    <div class="min-h-screen bg-[#eef2f7] bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.09),_transparent_55%)] py-8 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-4xl mx-auto space-y-6 animate-fade-up">
+        <!-- Brand & Trust Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+          <app-facturio-logo size="sm" theme="light" subtitle="Portail Client" />
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 font-medium text-slate-600 ring-1 ring-slate-200/80">
+            <lucide-icon [img]="ShieldCheckIcon" class="w-3.5 h-3.5 text-emerald-600" />
+            <span>Facture vérifiée · Accès direct</span>
+          </span>
         </div>
 
         @if (errorMessage()) {
-          <div class="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-red-200 text-center space-y-3">
-            <div class="mx-auto h-12 w-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center">
+          <div class="rounded-2xl bg-white p-10 shadow-sm ring-1 ring-rose-200 text-center space-y-3">
+            <div class="mx-auto h-12 w-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
               <lucide-icon [img]="AlertCircleIcon" class="w-6 h-6" />
             </div>
-            <h1 class="text-lg font-semibold text-slate-900">Facture introuvable</h1>
+            <h1 class="font-display text-lg font-bold text-slate-900">Facture introuvable</h1>
             <p class="text-sm text-slate-600">{{ errorMessage() }}</p>
           </div>
         } @else if (loading()) {
-          <div class="rounded-2xl bg-white p-12 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">
-            Chargement de votre facture...
+          <div class="rounded-2xl bg-white p-8 shadow-lg ring-1 ring-slate-200 space-y-4">
+            <div class="h-24 w-full rounded-xl skeleton-shimmer"></div>
+            <div class="h-44 w-full rounded-xl skeleton-shimmer"></div>
           </div>
         } @else if (invoice(); as inv) {
-          <div class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/90 overflow-hidden">
+          <!-- Official Paper Sheet Document -->
+          <div class="rounded-3xl bg-white shadow-[0_20px_60px_-20px_rgba(15,23,42,0.18)] ring-1 ring-slate-200/90 overflow-hidden">
             <!-- Header -->
-            <div class="p-6 sm:p-8 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
-              <div class="space-y-1">
-                <div class="inline-flex items-center gap-2 text-indigo-300 text-xs font-semibold uppercase tracking-wider">
+            <div class="p-6 sm:p-9 bg-[#0b1120] bg-ledger-grid text-white flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
+              <div class="space-y-1.5">
+                <div class="inline-flex items-center gap-2 text-indigo-300 text-xs font-bold uppercase tracking-wider">
                   <lucide-icon [img]="Building2Icon" class="w-4 h-4" />
                   <span>{{ inv.company.legalName || inv.company.name }}</span>
                 </div>
@@ -68,16 +72,27 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
               </div>
 
               <div class="sm:text-right space-y-2">
-                <p class="text-xs uppercase tracking-wider text-slate-400">Facture</p>
-                <p class="text-2xl font-bold font-mono">{{ inv.invoiceNumber }}</p>
-                <div>
+                <div class="flex sm:justify-end items-center gap-2">
+                  <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Facture</p>
+                  @if (inv.status === 'Paid') {
+                    <span class="rounded-md border-2 border-emerald-400/70 px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-widest text-emerald-300 -rotate-2">
+                      Payée
+                    </span>
+                  } @else if (inv.status === 'Overdue') {
+                    <span class="rounded-md border-2 border-rose-400/70 px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-widest text-rose-300 -rotate-2">
+                      Échue
+                    </span>
+                  }
+                </div>
+                <p class="text-2xl font-bold font-mono tracking-tight">{{ inv.invoiceNumber }}</p>
+                <div class="flex sm:justify-end">
                   <app-status-badge kind="invoice" [value]="inv.status" />
                 </div>
                 <button
                   type="button"
                   (click)="onDownloadPdf()"
                   [disabled]="busy()"
-                  class="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 px-3.5 py-2 text-xs font-semibold text-white transition-colors cursor-pointer"
+                  class="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/15 active:scale-[0.98] transition-all cursor-pointer"
                 >
                   <lucide-icon [img]="DownloadIcon" class="w-4 h-4" />
                   <span>Télécharger le PDF</span>
@@ -85,32 +100,58 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
               </div>
             </div>
 
-            <!-- Payment Status Strip -->
-            <div class="p-6 border-b border-slate-100 bg-slate-50 grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <p class="text-xs text-slate-500">Montant total TTC</p>
-                <p class="text-lg font-bold text-slate-900">{{ formatAmount(inv.totalAmount, inv.currency) }}</p>
-              </div>
-              <div>
-                <p class="text-xs text-slate-500">Déjà réglé ({{ paidPercent() }}%)</p>
-                <p class="text-lg font-bold text-emerald-700">{{ formatAmount(inv.amountPaid, inv.currency) }}</p>
-              </div>
-              <div class="sm:text-right">
-                <p class="text-xs text-slate-500">Reste à régler</p>
-                <p
-                  class="text-lg font-bold"
-                  [class]="inv.remainingAmount > 0 ? 'text-rose-700' : 'text-emerald-700'"
+            <!-- Payment Status Tiles + Progress Bar -->
+            <div class="p-6 sm:px-9 border-b border-slate-100 bg-slate-50/70 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="rounded-xl bg-white p-3.5 ring-1 ring-slate-200/80">
+                  <p class="text-[11px] text-slate-500 font-medium">Montant total TTC</p>
+                  <p class="mt-0.5 font-display text-lg font-bold text-slate-900 money">
+                    {{ formatAmount(inv.totalAmount, inv.currency) }}
+                  </p>
+                </div>
+                <div class="rounded-xl bg-emerald-50/70 p-3.5 ring-1 ring-emerald-200/80">
+                  <p class="text-[11px] text-emerald-700 font-medium">Déjà réglé ({{ paidPercent() }}%)</p>
+                  <p class="mt-0.5 font-display text-lg font-bold text-emerald-700 money">
+                    {{ formatAmount(inv.amountPaid, inv.currency) }}
+                  </p>
+                </div>
+                <div
+                  class="rounded-xl p-3.5 ring-1"
+                  [class]="
+                    inv.remainingAmount > 0
+                      ? 'bg-rose-50/70 ring-rose-200/80'
+                      : 'bg-emerald-50/70 ring-emerald-200/80'
+                  "
                 >
-                  {{ formatAmount(inv.remainingAmount, inv.currency) }}
-                </p>
+                  <p
+                    class="text-[11px] font-medium"
+                    [class]="inv.remainingAmount > 0 ? 'text-rose-700' : 'text-emerald-700'"
+                  >
+                    Reste à régler
+                  </p>
+                  <p
+                    class="mt-0.5 font-display text-lg font-bold money"
+                    [class]="inv.remainingAmount > 0 ? 'text-rose-700' : 'text-emerald-700'"
+                  >
+                    {{ formatAmount(inv.remainingAmount, inv.currency) }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="h-2 w-full rounded-full bg-slate-200/70 overflow-hidden">
+                <div
+                  class="h-full rounded-full transition-all duration-700"
+                  [class]="inv.remainingAmount <= 0 ? 'bg-emerald-500' : 'bg-indigo-500'"
+                  [style.width.%]="paidPercent()"
+                ></div>
               </div>
             </div>
 
             <!-- Parties & Dates -->
-            <div class="p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-2 gap-6 border-b border-slate-100 text-sm">
+            <div class="p-6 sm:p-9 grid grid-cols-1 sm:grid-cols-2 gap-6 border-b border-slate-100 text-sm">
               <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Facturé à</p>
-                <p class="mt-1 font-semibold text-slate-900">{{ inv.client.companyName }}</p>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Facturé à</p>
+                <p class="mt-1 font-display font-bold text-slate-900">{{ inv.client.companyName }}</p>
                 @if (inv.client.contactName) {
                   <p class="text-xs text-slate-600">{{ inv.client.contactName }}</p>
                 }
@@ -120,7 +161,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                 }
               </div>
 
-              <div class="sm:text-right space-y-1 text-xs text-slate-600">
+              <div class="sm:text-right space-y-1 text-xs text-slate-600 money">
                 <p>Date d'émission : <strong class="text-slate-900">{{ inv.issueDate | date: 'dd/MM/yyyy' }}</strong></p>
                 <p>
                   Date d'échéance :
@@ -133,47 +174,62 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
 
             <!-- Items -->
             <div class="overflow-x-auto">
-              <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <table class="min-w-full divide-y divide-slate-200/80 text-sm">
+                <thead class="bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th class="px-6 py-3.5">Désignation</th>
+                    <th class="px-6 sm:px-9 py-3.5">Désignation</th>
                     <th class="px-4 py-3.5 text-right">Qté</th>
                     <th class="px-4 py-3.5 text-right">PU HT</th>
                     <th class="px-4 py-3.5 text-right">TVA</th>
-                    <th class="px-6 py-3.5 text-right">Total TTC</th>
+                    <th class="px-6 sm:px-9 py-3.5 text-right">Total TTC</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                   @for (item of inv.items; track item.lineOrder) {
                     <tr>
-                      <td class="px-6 py-3.5 font-medium text-slate-900">{{ item.description }}</td>
-                      <td class="px-4 py-3.5 text-right text-slate-600">{{ item.quantity }} {{ item.unit }}</td>
-                      <td class="px-4 py-3.5 text-right text-slate-600">{{ formatAmount(item.unitPrice, inv.currency) }}</td>
-                      <td class="px-4 py-3.5 text-right text-slate-600">{{ item.vatRate }}%</td>
-                      <td class="px-6 py-3.5 text-right font-semibold text-slate-900">{{ formatAmount(item.lineTotal, inv.currency) }}</td>
+                      <td class="px-6 sm:px-9 py-4 font-medium text-slate-900">{{ item.description }}</td>
+                      <td class="px-4 py-4 text-right text-slate-600 money">{{ item.quantity }} {{ item.unit }}</td>
+                      <td class="px-4 py-4 text-right text-slate-600 money">{{ formatAmount(item.unitPrice, inv.currency) }}</td>
+                      <td class="px-4 py-4 text-right text-slate-600 money">{{ item.vatRate }}%</td>
+                      <td class="px-6 sm:px-9 py-4 text-right font-semibold text-slate-900 money">{{ formatAmount(item.lineTotal, inv.currency) }}</td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
 
-            <!-- Totals & Bank Details -->
-            <div class="p-6 sm:p-8 bg-slate-50/60 border-t border-slate-100 flex flex-col md:flex-row justify-between gap-6">
+            <!-- Totals & Bank Details with 1-Click Copy -->
+            <div class="p-6 sm:p-9 bg-slate-50/60 border-t border-slate-100 flex flex-col md:flex-row justify-between gap-6">
               <div class="space-y-4 max-w-md">
                 @if (inv.company.bankDetails) {
-                  <div class="rounded-xl bg-white p-4 ring-1 ring-slate-200 space-y-1">
-                    <div class="flex items-center gap-1.5 text-xs font-semibold text-indigo-700">
-                      <lucide-icon [img]="LandmarkIcon" class="w-4 h-4" />
-                      <span>Coordonnées bancaires pour virement</span>
+                  <div class="rounded-2xl bg-white p-4 ring-1 ring-slate-200/90 shadow-2xs space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5 text-xs font-bold text-indigo-700">
+                        <lucide-icon [img]="LandmarkIcon" class="w-4 h-4" />
+                        <span>Coordonnées bancaires (virement)</span>
+                      </div>
+                      <button
+                        type="button"
+                        (click)="copyBankDetails(inv.company.bankDetails)"
+                        class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer"
+                        [class]="
+                          copiedBank()
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700'
+                        "
+                      >
+                        <lucide-icon [img]="copiedBank() ? CheckIcon : CopyIcon" class="w-3 h-3" />
+                        <span>{{ copiedBank() ? 'Copié !' : 'Copier' }}</span>
+                      </button>
                     </div>
-                    <p class="text-xs text-slate-700 font-mono whitespace-pre-line">
+                    <p class="text-xs text-slate-700 font-mono whitespace-pre-line leading-relaxed">
                       {{ inv.company.bankDetails }}
                     </p>
                   </div>
                 }
                 @if (inv.notes) {
                   <div class="text-xs text-slate-600">
-                    <p class="font-semibold text-slate-800">Notes</p>
+                    <p class="font-bold text-slate-800">Notes</p>
                     <p class="mt-0.5 whitespace-pre-line">{{ inv.notes }}</p>
                   </div>
                 }
@@ -182,27 +238,29 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
               <div class="w-full md:w-72 space-y-2 text-sm">
                 <div class="flex justify-between text-slate-600">
                   <span>Total HT</span>
-                  <span>{{ formatAmount(inv.subtotalAmount, inv.currency) }}</span>
+                  <span class="money font-medium text-slate-900">{{ formatAmount(inv.subtotalAmount, inv.currency) }}</span>
                 </div>
                 @if (inv.discountAmount > 0) {
                   <div class="flex justify-between text-emerald-700 text-xs">
                     <span>Remises</span>
-                    <span>-{{ formatAmount(inv.discountAmount, inv.currency) }}</span>
+                    <span class="money">-{{ formatAmount(inv.discountAmount, inv.currency) }}</span>
                   </div>
                 }
                 <div class="flex justify-between text-slate-600">
                   <span>TVA</span>
-                  <span>{{ formatAmount(inv.vatAmount, inv.currency) }}</span>
+                  <span class="money font-medium text-slate-900">{{ formatAmount(inv.vatAmount, inv.currency) }}</span>
                 </div>
                 @if (inv.stampDutyAmount > 0) {
                   <div class="flex justify-between text-slate-600">
                     <span>Timbre fiscal</span>
-                    <span>{{ formatAmount(inv.stampDutyAmount, inv.currency) }}</span>
+                    <span class="money font-medium text-slate-900">{{ formatAmount(inv.stampDutyAmount, inv.currency) }}</span>
                   </div>
                 }
-                <div class="pt-2 border-t border-slate-200 flex justify-between items-baseline">
+                <div class="pt-2.5 border-t border-slate-200 flex justify-between items-baseline">
                   <span class="font-semibold text-slate-900">Net à payer TTC</span>
-                  <span class="text-xl font-bold text-indigo-700">{{ formatAmount(inv.totalAmount, inv.currency) }}</span>
+                  <span class="font-display text-2xl font-bold text-indigo-700 money">
+                    {{ formatAmount(inv.totalAmount, inv.currency) }}
+                  </span>
                 </div>
               </div>
             </div>
@@ -222,15 +280,18 @@ export class PublicInvoicePageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly portalService = inject(PublicPortalService);
 
-  protected readonly FileTextIcon = FileText;
   protected readonly Building2Icon = Building2;
   protected readonly DownloadIcon = Download;
   protected readonly LandmarkIcon = Landmark;
+  protected readonly ShieldCheckIcon = ShieldCheck;
+  protected readonly CopyIcon = Copy;
+  protected readonly CheckIcon = Check;
   protected readonly AlertCircleIcon = AlertCircle;
 
   protected readonly invoice = signal<PublicInvoice | null>(null);
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
+  protected readonly copiedBank = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly paidPercent = computed(() => {
@@ -275,6 +336,14 @@ export class PublicInvoicePageComponent implements OnInit {
         this.errorMessage.set(extractApiErrorMessage(err));
       },
     });
+  }
+
+  protected copyBankDetails(details: string): void {
+    if (navigator.clipboard) {
+      void navigator.clipboard.writeText(details);
+    }
+    this.copiedBank.set(true);
+    setTimeout(() => this.copiedBank.set(false), 2500);
   }
 
   protected formatAddress(address: string | null, city: string | null, country: string | null): string {
