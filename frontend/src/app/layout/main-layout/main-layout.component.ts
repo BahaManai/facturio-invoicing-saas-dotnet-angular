@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   ChevronDown,
   FileSpreadsheet,
+  Landmark,
   LayoutDashboard,
   LogOut,
   LucideAngularModule,
@@ -439,6 +440,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       items: [
         { path: '/app/invoices', label: 'Factures', icon: Receipt },
         { path: '/app/reminders', label: 'Relances IA', icon: BellRing },
+        { path: '/app/accounting', label: 'Comptabilité & TVA', icon: Landmark },
         { path: '/app/settings', label: 'Paramètres', icon: Settings },
       ],
     },
@@ -468,6 +470,9 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     }
     if (url.startsWith('/app/reminders')) {
       return { title: 'Relances Impayés & IA', subtitle: 'Détection automatique et validation avant envoi' };
+    }
+    if (url.startsWith('/app/accounting')) {
+      return { title: 'Comptabilité & TVA', subtitle: 'Ventilation fiscale par taux, timbre fiscal et exports Excel CSV' };
     }
     if (url.startsWith('/app/settings')) {
       return { title: 'Paramètres & Administration', subtitle: 'Profil fiscal, équipe RBAC et journal d’audit' };

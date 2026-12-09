@@ -107,6 +107,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'accounting',
+        loadComponent: () =>
+          import('./features/accounting/accounting-page.component').then(
+            (m) => m.AccountingPageComponent,
+          ),
+      },
+      {
         path: 'settings',
         loadComponent: () =>
           import('./features/settings/settings-page.component').then(

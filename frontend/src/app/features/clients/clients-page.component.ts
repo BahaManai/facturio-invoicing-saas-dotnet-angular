@@ -5,6 +5,7 @@ import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
+  Download,
   Loader2,
   LucideAngularModule,
   Mail,
@@ -20,9 +21,11 @@ import {
 import { EMPTY, Subject, catchError, debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { Client, extractApiErrorMessage } from '../../core/models/api.models';
+import { AccountingService } from '../../core/services/accounting.service';
 import { ClientsService } from '../../core/services/clients.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { NotificationsService } from '../../core/services/notifications.service';
+import { downloadBlob } from '../../core/utils/format.utils';
 import { getControlError, isControlInvalid } from '../../core/utils/form-validation.utils';
 import { SlideOverDrawerComponent } from '../../shared/components/slide-over-drawer.component';
 
@@ -49,14 +52,29 @@ const AVATAR_PALETTE = [
           </p>
         </div>
 
-        <button
-          type="button"
-          (click)="openCreateForm()"
-          class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] transition-all cursor-pointer"
-        >
-          <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
-          <span>Nouveau client</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            (click)="onExportCsv()"
+            [disabled]="exportingCsv()"
+            class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
+          >
+            <lucide-icon
+              [img]="exportingCsv() ? Loader2Icon : DownloadIcon"
+              [class]="exportingCsv() ? 'w-4 h-4 animate-spin' : 'w-4 h-4'"
+            />
+            <span>Exporter CSV</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="openCreateForm()"
+            class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] transition-all cursor-pointer"
+          >
+            <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
+            <span>Nouveau client</span>
+          </button>
+        </div>
       </div>
 
       @if (errorMessage()) {
@@ -422,12 +440,14 @@ const AVATAR_PALETTE = [
 export class ClientsPageComponent implements OnInit {
   protected readonly authService = inject(AuthService);
   private readonly clientsService = inject(ClientsService);
+  private readonly accountingService = inject(AccountingService);
   private readonly notifications = inject(NotificationsService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly PlusIcon = Plus;
+  protected readonly DownloadIcon = Download;
   protected readonly SearchIcon = Search;
   protected readonly Loader2Icon = Loader2;
   protected readonly XIcon = X;
@@ -448,6 +468,7 @@ export class ClientsPageComponent implements OnInit {
   protected readonly initialLoading = signal(true);
   protected readonly searching = signal(false);
   protected readonly saving = signal(false);
+  protected readonly exportingCsv = signal(false);
   protected readonly showForm = signal(false);
   protected readonly editingClientId = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
@@ -549,6 +570,23 @@ export class ClientsPageComponent implements OnInit {
     if (target < 1 || target > this.totalPages()) return;
     this.page.set(target);
     this.loadTrigger$.next();
+  }
+
+  protected onExportCsv(): void {
+    if (this.exportingCsv()) return;
+    this.exportingCsv.set(true);
+    this.accountingService.exportClientsCsv().subscribe({
+      next: (blob) => {
+        const stamp = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+        downloadBlob(blob, `facturio-clients-${stamp}.csv`);
+        this.exportingCsv.set(false);
+        this.notifications.notifyLocal('Export CSV téléchargé', 'Fichier clients prêt pour Excel.');
+      },
+      error: (err) => {
+        this.exportingCsv.set(false);
+        this.notifications.notifyLocal('Erreur Export CSV', extractApiErrorMessage(err), 'Error');
+      },
+    });
   }
 
   protected openCreateForm(): void {

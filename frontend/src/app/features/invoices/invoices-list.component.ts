@@ -24,6 +24,7 @@ import {
   InvoiceSummary,
   extractApiErrorMessage,
 } from '../../core/models/api.models';
+import { AccountingService } from '../../core/services/accounting.service';
 import { InvoicesService } from '../../core/services/invoices.service';
 import { NotificationsService } from '../../core/services/notifications.service';
 import { downloadBlob, formatMoney } from '../../core/utils/format.utils';
@@ -45,13 +46,28 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
           </p>
         </div>
 
-        <a
-          routerLink="/app/invoices/new"
-          class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] transition-all"
-        >
-          <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
-          <span>Nouvelle facture</span>
-        </a>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            (click)="onExportCsv()"
+            [disabled]="exportingCsv()"
+            class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
+          >
+            <lucide-icon
+              [img]="exportingCsv() ? Loader2Icon : DownloadIcon"
+              [class]="exportingCsv() ? 'w-4 h-4 animate-spin' : 'w-4 h-4'"
+            />
+            <span>Exporter CSV</span>
+          </button>
+
+          <a
+            routerLink="/app/invoices/new"
+            class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] transition-all"
+          >
+            <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
+            <span>Nouvelle facture</span>
+          </a>
+        </div>
       </div>
 
       @if (errorMessage()) {
@@ -292,6 +308,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
 })
 export class InvoicesListComponent implements OnInit {
   private readonly invoicesService = inject(InvoicesService);
+  private readonly accountingService = inject(AccountingService);
   private readonly notifications = inject(NotificationsService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -326,6 +343,7 @@ export class InvoicesListComponent implements OnInit {
   protected readonly initialLoading = signal(true);
   protected readonly searching = signal(false);
   protected readonly downloadingId = signal<string | null>(null);
+  protected readonly exportingCsv = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly searchTerm = signal('');
 
@@ -411,6 +429,25 @@ export class InvoicesListComponent implements OnInit {
     if (target < 1 || target > this.totalPages()) return;
     this.page.set(target);
     this.loadTrigger$.next();
+  }
+
+  protected onExportCsv(): void {
+    if (this.exportingCsv()) return;
+    this.exportingCsv.set(true);
+    this.accountingService
+      .exportInvoicesCsv({ status: this.selectedStatus() || undefined })
+      .subscribe({
+        next: (blob) => {
+          const stamp = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+          downloadBlob(blob, `facturio-factures-${stamp}.csv`);
+          this.exportingCsv.set(false);
+          this.notifications.notifyLocal('Export CSV téléchargé', 'Journal des factures prêt pour Excel.');
+        },
+        error: (err) => {
+          this.exportingCsv.set(false);
+          this.notifications.notifyLocal('Erreur Export CSV', extractApiErrorMessage(err), 'Error');
+        },
+      });
   }
 
   protected onDownloadPdf(inv: InvoiceSummary): void {

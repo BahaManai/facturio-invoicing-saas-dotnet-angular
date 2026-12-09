@@ -417,6 +417,28 @@ export interface MonthlyRevenuePoint {
   collectedAmount: number;
 }
 
+export interface VatRateBreakdown {
+  vatRate: number;
+  taxableBaseHt: number;
+  vatAmount: number;
+  totalTtc: number;
+  lineCount: number;
+}
+
+export interface VatSummary {
+  fromDate: string;
+  toDate: string;
+  currency: string;
+  invoicesCount: number;
+  totalHt: number;
+  totalDiscount: number;
+  totalVat: number;
+  totalStampDuty: number;
+  totalTtc: number;
+  totalCollectedInPeriod: number;
+  byVatRate: VatRateBreakdown[];
+}
+
 export interface DashboardMetrics {
   currency: string;
   totalInvoiced: number;
