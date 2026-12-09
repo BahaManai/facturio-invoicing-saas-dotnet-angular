@@ -8,11 +8,11 @@ Application SaaS complète conçue 100 % *from scratch* avec **ASP.NET Core (.NE
 
 | Couche | Technologies & Bibliothèques |
 |---|---|
-| **Backend API** | `.NET 10`, ASP.NET Core Web API (`12` contrôleurs REST + `1` Hub SignalR), `MediatR 12`, `FluentValidation`, `ProblemDetails` RFC 9457, `Scalar.AspNetCore` (`/scalar/v1`) |
+| **Backend API** | `.NET 10`, ASP.NET Core Web API (`13` contrôleurs REST + `1` Hub SignalR), `MediatR 12`, `FluentValidation`, `ProblemDetails` RFC 9457, `Scalar.AspNetCore` (`/scalar/v1`) |
 | **Données & Multi-Tenant** | `EF Core 10`, `Npgsql` / **PostgreSQL 17** (`13` tables, Global Query Filters fail-closed par `TenantId`, Soft Delete, concurrence optimiste `xmin`, séquences atomiques) |
-| **PDF, E-mail & IA** | **QuestPDF** (PDF vectoriels devis & factures avec **logo entreprise intégré**), **MailKit** → **Mailpit** (SMTP local + Web UI), `BackgroundService` de détection des impayés, `HybridAiService` (LLM configurable + moteur gradué déterministe), stockage sécurisé de logos (`ITenantLogoStorage` + validation *magic bytes*) |
+| **PDF, Comptabilité, E-mail & IA** | **QuestPDF** (devis, factures & **relevés de compte clients PDF** avec logo entreprise), exports **CSV Excel UTF-8 BOM** sécurisés anti-CSV-injection, **MailKit** → **Mailpit**, `BackgroundService` d'impayés, **`HybridAiService`** (relances graduées & **Copilote IA Trésorerie** OpenRouter / Ollama / OpenAI-compatible + fallback déterministe), stockage de logos `ITenantLogoStorage` (*magic bytes*) |
 | **Frontend SPA** | **Angular 21** (Standalone Components, Signals, Lazy Chunks), **Tailwind CSS v4** (**Mode Sombre / Clair** natif persisté sans flash), **Lucide Angular**, `@microsoft/signalr`, polices *Plus Jakarta Sans / Inter (`tabular-nums`) / JetBrains Mono* |
-| **Tests & Conteneurisation** | **xUnit** (`35` tests Backend SQLite in-memory + Domain), **Vitest** (`13` tests Frontend / `9` suites), Dockerfiles multi-stage (`.NET 10` + `Nginx` SPA/WebSocket proxy) & `docker-compose.full.yml` (volumes PostgreSQL + uploads logos) |
+| **Tests & Conteneurisation** | **xUnit** (`41` tests Backend SQLite in-memory + Domain), **Vitest** (`13` tests Frontend / `9` suites), Dockerfiles multi-stage (`.NET 10` + `Nginx` SPA/WebSocket proxy) & `docker-compose.full.yml` (volumes PostgreSQL + uploads logos) |
 
 ---
 
@@ -27,10 +27,10 @@ Facturio/
 │   │   ├── Facturio.Domain/           # 10+ entités métier, calculateur HT/TVA/TTC, machines à états
 │   │   ├── Facturio.Application/      # CQRS MediatR, validateurs FluentValidation, DTOs & contrats
 │   │   ├── Facturio.Infrastructure/   # EF Core 10, Multi-Tenant Filters, QuestPDF, MailKit, IA, Jobs, LocalTenantLogoStorage, DemoDataSeeder
-│   │   └── Facturio.Api/              # 12 Contrôleurs REST, NotificationsHub SignalR, Scalar OpenAPI, GlobalExceptionHandler
+│   │   └── Facturio.Api/              # 13 Contrôleurs REST, NotificationsHub SignalR, Scalar OpenAPI, GlobalExceptionHandler
 │   └── tests/
 │       ├── Facturio.Domain.Tests/     # 17 tests unitaires métier (calculs, verrouillage, logo, cycles de vie)
-│       └── Facturio.Application.Tests/# 18 tests intégration (Multi-Tenant, Facturation, PDF+Logo, Relances, Portail, Seeder)
+│       └── Facturio.Application.Tests/# 24 tests intégration (Multi-Tenant, Facturation, PDF+Logo, Comptabilité/CSV, Relevé PDF, IA Trésorerie, Relances, Portail, Seeder)
 ├── frontend/
 │   ├── Dockerfile                     # Multi-stage Node 22 Angular 21 -> Nginx Alpine
 │   ├── nginx.conf                     # SPA fallback + reverse proxy /api/ et WebSockets /hubs/
@@ -38,7 +38,7 @@ Facturio/
 │       ├── core/                      # Auth JWT + auto-refresh, ThemeService, ConfirmDialogService, guards, intercepteur, services API & SignalR, validations
 │       ├── layout/                    # Shell Midnight Ledger (sidebar + logo entreprise, topbar sticky, toggle Dark/Light, notifications, toasts)
 │       ├── shared/components/         # FacturioLogo SVG, ThemeToggle, ConfirmDialog, SlideOverDrawer, LifecycleStepper, AnimatedMoney, StatusBadge
-│       └── features/                  # Auth Split-Screen, Dashboard KPI, Clients, Catalogue, Devis, Factures & Paiements, Relances IA, Paramètres, Portail Public
+│       └── features/                  # Auth Split-Screen, Dashboard KPI + Copilote IA, Clients, Catalogue, Devis, Factures & Paiements, Relances IA, Comptabilité & TVA, Paramètres, Portail Public
 ├── docker-compose.yml                 # Mode Dev léger : PostgreSQL 17 (port 5434) + Mailpit (1025 / 8025)
 └── docker-compose.full.yml            # Mode Full-Stack 4 services : PostgreSQL + Mailpit + API .NET 10 + Web Nginx
 ```
@@ -53,6 +53,8 @@ Facturio/
 - **Cycle commercial complet** : Clients (avatars initiales) → Catalogue Produits/Services (toggle actif/inactif) → **Devis multi-lignes** avec **récapitulatif financier sticky** (HT, remises %, TVA ventilée par taux, TTC en temps réel) et **Stepper visuel de cycle de vie** → envoi PDF par e-mail → signature sur le Portail Client → **conversion en facture en 1 clic**.
 - **Conformité comptable & Encaissements** : numérotation séquentielle atomique (`DEV-YYYY-NNNN`, `FAC-YYYY-NNNN`), **verrouillage comptable (`LockedAt`)**, timbre fiscal configurable (`TND`/`EUR`/`USD`), paiements partiels et totaux protégés par `xmin` avec jauge d'encaissement animée, PDF vectoriels **QuestPDF**.
 - **Relances impayés graduées + IA hybride** : détection automatique via `BackgroundService` + scan manuel `TenantAdmin`, cartes **style aperçu e-mail** avec **barre d'escalade visuelle** (`J+3 Amiable → J+15 Formelle → J+30 Mise en demeure`), puce pièce jointe PDF et validation/édition humaine avant envoi **MailKit**.
+- **Copilote IA Trésorerie sur le Dashboard** : diagnostic CFO à la demande (`/app/dashboard`) calculant un **score de santé financière (`/100`)** avec jauge circulaire SVG, **3 constats chiffrés** et **3 actions prioritaires cliquables** (propulsé par `HybridAiService` OpenRouter / Ollama / OpenAI-compatible avec fallback déterministe et traçabilité Audit).
+- **Comptabilité PME, Exports CSV Excel & Relevé Client PDF** : écran dédié **Comptabilité & TVA** (`/app/accounting`) avec filtres de période, **ventilation TVA par taux** + timbre fiscal, **exports CSV UTF-8 BOM** sécurisés anti-CSV-injection (Factures, Paiements, Clients) et **Relevé de Compte Client PDF** (QuestPDF avec logo entreprise et RIB) téléchargeable depuis **Clients** et **Comptabilité**.
 - **Portail Client Public Premium & SignalR Temps Réel** : pages marque blanche façon document officiel (`/portal/quotes/:token` et `/portal/invoices/:token`), cachet visuel (`ACCEPTÉ`, `PAYÉE`, `ÉCHUE`), **coche SVG animée** à la signature, bouton **Copier RIB/IBAN** en 1 clic, et **toast temps réel SignalR** avec rafraîchissement instantané côté PME.
 - **Paramètres Fiscaux avec Aperçu PDF en direct** : édition du profil fiscal (`MF/SIRET`, devise, TVA, préfixes, timbre, RIB/IBAN, mentions légales) avec prévisualisation instantanée de l'en-tête document.
 
@@ -106,6 +108,19 @@ docker compose -f docker-compose.full.yml up -d --build
 - **API .NET 10** : `http://localhost:5080/health`
 - **Mailpit Web UI** : `http://localhost:8025`
 
+### Configuration IA (optionnelle)
+
+Sans aucune configuration supplémentaire, Facturio fonctionne **100 % hors ligne** grâce à ses moteurs de secours déterministes (relances graduées & analyse trésorerie). Pour activer un vrai LLM (badge violet **`Assisté par IA`**) :
+- **En développement local (recommandé, hors Git via `dotnet user-secrets`)** — ex. avec **OpenRouter** (modèle gratuit `openrouter/free`) ou **Ollama** :
+  ```powershell
+  dotnet user-secrets set "Ai:Provider" "OpenAiCompatible" --project backend/src/Facturio.Api
+  dotnet user-secrets set "Ai:BaseUrl" "https://openrouter.ai/api" --project backend/src/Facturio.Api
+  dotnet user-secrets set "Ai:Model" "openrouter/free" --project backend/src/Facturio.Api
+  dotnet user-secrets set "Ai:ApiKey" "VOTRE_CLE_API" --project backend/src/Facturio.Api
+  dotnet user-secrets set "Ai:TimeoutSeconds" "60" --project backend/src/Facturio.Api
+  ```
+- **En production** : fournissez les variables d'environnement `Ai__Provider`, `Ai__BaseUrl`, `Ai__Model`, `Ai__ApiKey` et `Ai__TimeoutSeconds`.
+
 ---
 
 ## Cartographie rapide des écrans
@@ -113,12 +128,13 @@ docker compose -f docker-compose.full.yml up -d --build
 | Route | Accès | Fonction |
 |---|---|---|
 | `/login` · `/register` | Public | Authentification Split-Screen JWT, onboarding Tenant & accès démo 2 Tenants |
-| `/portal/quotes/:token` · `/portal/invoices/:token` | Public | Portail Client marque blanche (PDF, signature temps réel SignalR, RIB/IBAN) |
-| `/app/dashboard` | Connecté | Tableau de bord KPI animé, graphique 6 mois, factures récentes & impayés |
-| `/app/clients` · `/app/catalog` | Connecté | Portefeuille Clients & Catalogue tarifaire (CRUD en Slide-Over Drawer) |
+| `/portal/quotes/:token` · `/portal/invoices/:token` | Public | Portail Client marque blanche (Logo, PDF, signature temps réel SignalR, RIB/IBAN) |
+| `/app/dashboard` | Connecté | Tableau de bord KPI animé, **Copilote IA Trésorerie**, graphique 6 mois & impayés |
+| `/app/clients` · `/app/catalog` | Connecté | Portefeuille Clients (**Relevé PDF** + **Export CSV**) & Catalogue tarifaire (Slide-Over Drawer) |
 | `/app/quotes` · `/app/quotes/new` · `/app/quotes/:id` | Connecté | Devis multi-lignes, résumé sticky, PDF, Portail Client & conversion en facture |
-| `/app/invoices` · `/app/invoices/new` · `/app/invoices/:id` | Connecté | Factures verrouillées, PDF, e-mail, relance IA & suivi des paiements |
+| `/app/invoices` · `/app/invoices/new` · `/app/invoices/:id` | Connecté | Factures verrouillées, **Export CSV**, PDF, e-mail, relance IA & suivi des paiements |
 | `/app/reminders` | Connecté | Scan impayés, escalade graduée `J+3/J+15/J+30`, édition & envoi avec PDF |
+| `/app/accounting` | Connecté | **Comptabilité & TVA** : ventilation par taux, exports CSV Excel & Relevé Client PDF |
 | `/app/settings` | Connecté | Logo entreprise (drag & drop), profil fiscal + aperçu PDF en direct, Équipe RBAC & Timeline Audit |
 
 ---
@@ -126,7 +142,7 @@ docker compose -f docker-compose.full.yml up -d --build
 ## Tests & Validation
 
 ```powershell
-# Backend (.NET 10 + xUnit — 35 tests : 17 Domain + 18 Application)
+# Backend (.NET 10 + xUnit — 41 tests : 17 Domain + 24 Application)
 dotnet build backend/Facturio.sln
 dotnet test backend/Facturio.sln
 

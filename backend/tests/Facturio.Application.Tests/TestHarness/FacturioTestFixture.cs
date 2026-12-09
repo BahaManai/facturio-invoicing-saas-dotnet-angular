@@ -59,6 +59,11 @@ public sealed class FallbackTestAiService : IAiService
         ReminderGenerationContext context,
         CancellationToken cancellationToken = default)
         => Task.FromResult(FallbackReminderTemplateGenerator.Generate(context));
+
+    public Task<TreasuryAnalysisResult> GenerateTreasuryAnalysisAsync(
+        TreasuryAnalysisContext context,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult(FallbackTreasuryAnalyzer.Analyze(context));
 }
 
 public sealed class FakeTenantNotificationService : ITenantNotificationService

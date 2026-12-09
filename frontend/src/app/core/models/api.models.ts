@@ -464,6 +464,24 @@ export interface DashboardMetrics {
   urgentOverdueInvoices: InvoiceSummary[];
 }
 
+export interface TreasuryActionItem {
+  title: string;
+  description: string;
+  priority: 'High' | 'Medium' | 'Normal' | string;
+  targetRoute: string;
+}
+
+export interface TreasuryAiInsights {
+  healthScore: number;
+  healthLabel: string;
+  summary: string;
+  keyInsights: string[];
+  priorityActions: TreasuryActionItem[];
+  isAiGenerated: boolean;
+  providerUsed: string;
+  generatedAt: string;
+}
+
 export interface PublicCompany {
   name: string;
   legalName: string | null;

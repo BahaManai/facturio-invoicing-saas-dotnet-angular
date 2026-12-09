@@ -20,9 +20,49 @@ public sealed record GeneratedReminderResult(
     bool IsAiGenerated,
     string ProviderUsed);
 
+public sealed record TreasuryUrgentInvoiceItem(
+    Guid InvoiceId,
+    string InvoiceNumber,
+    string ClientName,
+    decimal RemainingAmount,
+    int DaysOverdue);
+
+public sealed record TreasuryAnalysisContext(
+    string CompanyName,
+    string Currency,
+    decimal TotalInvoiced,
+    decimal TotalCollected,
+    decimal TotalOutstanding,
+    decimal TotalOverdueAmount,
+    int OverdueInvoicesCount,
+    int PendingReminderDraftsCount,
+    int SentQuotesCount,
+    int AcceptedQuotesCount,
+    decimal QuoteConversionRatePercent,
+    IReadOnlyList<TreasuryUrgentInvoiceItem> UrgentOverdueInvoices);
+
+public sealed record TreasuryActionItem(
+    string Title,
+    string Description,
+    string Priority,
+    string TargetRoute);
+
+public sealed record TreasuryAnalysisResult(
+    int HealthScore,
+    string HealthLabel,
+    string Summary,
+    IReadOnlyList<string> KeyInsights,
+    IReadOnlyList<TreasuryActionItem> PriorityActions,
+    bool IsAiGenerated,
+    string ProviderUsed);
+
 public interface IAiService
 {
     Task<GeneratedReminderResult> GenerateReminderDraftAsync(
         ReminderGenerationContext context,
+        CancellationToken cancellationToken = default);
+
+    Task<TreasuryAnalysisResult> GenerateTreasuryAnalysisAsync(
+        TreasuryAnalysisContext context,
         CancellationToken cancellationToken = default);
 }
