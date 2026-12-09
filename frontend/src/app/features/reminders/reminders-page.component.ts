@@ -200,8 +200,8 @@ interface ReminderDraftEdit {
                     class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset"
                     [class]="
                       rem.isAiGenerated
-                        ? 'bg-gradient-to-r from-violet-50 to-indigo-50 text-violet-700 ring-violet-200'
-                        : 'bg-white text-slate-700 ring-slate-200'
+                        ? 'bg-gradient-to-r from-violet-50 to-indigo-50 dark:from-violet-500/20 dark:to-indigo-500/20 text-violet-700 dark:text-violet-300 ring-violet-200 dark:ring-violet-500/35'
+                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 ring-slate-200 dark:ring-slate-700'
                     "
                   >
                     <lucide-icon [img]="rem.isAiGenerated ? SparklesIcon : FileTextIcon" class="w-3 h-3" />

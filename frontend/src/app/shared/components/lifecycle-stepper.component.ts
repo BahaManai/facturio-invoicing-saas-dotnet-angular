@@ -38,7 +38,7 @@ interface StepItem {
             @if (!last) {
               <div
                 class="mx-3 h-0.5 flex-1 rounded-full transition-colors"
-                [class]="step.state === 'done' ? 'bg-indigo-500' : 'bg-slate-200'"
+                [class]="step.state === 'done' ? 'bg-indigo-500' : 'bg-slate-200 dark:bg-slate-700'"
               ></div>
             }
           </li>
@@ -122,24 +122,24 @@ export class LifecycleStepperComponent {
       case 'done':
         return 'bg-indigo-600 text-white shadow-xs';
       case 'current':
-        return 'bg-indigo-50 text-indigo-700 ring-2 ring-indigo-600';
+        return 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 ring-2 ring-indigo-600 dark:ring-indigo-400';
       case 'danger':
-        return 'bg-rose-100 text-rose-700 ring-2 ring-rose-500';
+        return 'bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 ring-2 ring-rose-500';
       default:
-        return 'bg-slate-100 text-slate-400';
+        return 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500';
     }
   }
 
   protected labelClass(state: StepItem['state']): string {
     switch (state) {
       case 'done':
-        return 'text-slate-800';
+        return 'text-slate-800 dark:text-slate-200';
       case 'current':
-        return 'text-indigo-700';
+        return 'text-indigo-700 dark:text-indigo-300';
       case 'danger':
-        return 'text-rose-700';
+        return 'text-rose-700 dark:text-rose-300';
       default:
-        return 'text-slate-400';
+        return 'text-slate-400 dark:text-slate-500';
     }
   }
 }

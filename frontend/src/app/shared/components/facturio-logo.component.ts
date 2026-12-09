@@ -82,7 +82,7 @@ export class FacturioLogoComponent {
   });
 
   protected readonly wordmarkClass = computed(() => {
-    const color = this.theme() === 'dark' ? 'text-white' : 'text-slate-900';
+    const color = this.theme() === 'dark' ? 'text-white' : 'text-slate-900 dark:text-white';
     switch (this.size()) {
       case 'sm':
         return `text-base ${color}`;

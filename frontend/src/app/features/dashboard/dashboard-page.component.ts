@@ -174,7 +174,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             class="rounded-2xl p-5 card-fintech-hover animate-fade-up stagger-4"
             [class]="
               m.overdueInvoicesCount > 0
-                ? 'bg-gradient-to-br from-rose-50 to-white border border-rose-200/90 shadow-xs'
+                ? 'bg-gradient-to-br from-rose-50 to-white dark:from-rose-950/45 dark:to-slate-900 border border-rose-200/90 dark:border-rose-500/30 shadow-xs'
                 : 'card-fintech'
             "
           >
@@ -314,17 +314,17 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
           <div class="relative pt-6">
             <!-- Horizontal dashed gridlines -->
             <div class="pointer-events-none absolute inset-x-0 top-6 bottom-12 flex flex-col justify-between">
-              <div class="border-t border-dashed border-slate-200/90 flex justify-end">
-                <span class="-mt-2.5 bg-white pl-2 text-[10px] font-mono text-slate-400">
+              <div class="border-t border-dashed border-slate-200/90 dark:border-slate-700/70 flex justify-end">
+                <span class="-mt-2.5 bg-white dark:bg-[#111827] pl-2 text-[10px] font-mono text-slate-400">
                   {{ formatCompact(maxMonthlyValue()) }}
                 </span>
               </div>
-              <div class="border-t border-dashed border-slate-200/80 flex justify-end">
-                <span class="-mt-2.5 bg-white pl-2 text-[10px] font-mono text-slate-400">
+              <div class="border-t border-dashed border-slate-200/80 dark:border-slate-700/60 flex justify-end">
+                <span class="-mt-2.5 bg-white dark:bg-[#111827] pl-2 text-[10px] font-mono text-slate-400">
                   {{ formatCompact(maxMonthlyValue() / 2) }}
                 </span>
               </div>
-              <div class="border-t border-slate-200"></div>
+              <div class="border-t border-slate-200 dark:border-slate-700"></div>
             </div>
 
             <!-- Bars Grid -->

@@ -16,20 +16,24 @@ import { PublicPortalService } from '../../core/services/public-portal.service';
 import { downloadBlob, formatMoney } from '../../core/utils/format.utils';
 import { FacturioLogoComponent } from '../../shared/components/facturio-logo.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge.component';
+import { ThemeToggleComponent } from '../../shared/components/theme-toggle.component';
 
 @Component({
   selector: 'app-public-invoice-page',
-  imports: [DatePipe, LucideAngularModule, StatusBadgeComponent, FacturioLogoComponent],
+  imports: [DatePipe, LucideAngularModule, StatusBadgeComponent, FacturioLogoComponent, ThemeToggleComponent],
   template: `
-    <div class="min-h-screen bg-[#eef2f7] bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.09),_transparent_55%)] py-8 px-4 sm:px-6 lg:px-8">
+    <div class="min-h-screen bg-[#eef2f7] dark:bg-[#090d16] bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.09),_transparent_55%)] py-8 px-4 sm:px-6 lg:px-8 transition-colors">
       <div class="max-w-4xl mx-auto space-y-6 animate-fade-up">
         <!-- Brand & Trust Bar -->
-        <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <app-facturio-logo size="sm" theme="light" subtitle="Portail Client" />
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 font-medium text-slate-600 ring-1 ring-slate-200/80">
-            <lucide-icon [img]="ShieldCheckIcon" class="w-3.5 h-3.5 text-emerald-600" />
-            <span>Facture vérifiée · Accès direct</span>
-          </span>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/80 dark:bg-slate-800/80 px-3 py-1 font-medium text-slate-600 dark:text-slate-300 ring-1 ring-slate-200/80 dark:ring-slate-700">
+              <lucide-icon [img]="ShieldCheckIcon" class="w-3.5 h-3.5 text-emerald-500" />
+              <span>Facture vérifiée · Accès direct</span>
+            </span>
+            <app-theme-toggle />
+          </div>
         </div>
 
         @if (errorMessage()) {
@@ -47,7 +51,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
           </div>
         } @else if (invoice(); as inv) {
           <!-- Official Paper Sheet Document -->
-          <div class="rounded-3xl bg-white shadow-[0_20px_60px_-20px_rgba(15,23,42,0.18)] ring-1 ring-slate-200/90 overflow-hidden">
+          <div class="rounded-3xl bg-white dark:bg-slate-900 shadow-[0_20px_60px_-20px_rgba(15,23,42,0.18)] dark:shadow-black/50 ring-1 ring-slate-200/90 dark:ring-slate-800 overflow-hidden">
             <!-- Header -->
             <div class="p-6 sm:p-9 bg-[#0b1120] bg-ledger-grid text-white flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
               <div class="space-y-1.5">
@@ -101,17 +105,17 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             </div>
 
             <!-- Payment Status Tiles + Progress Bar -->
-            <div class="p-6 sm:px-9 border-b border-slate-100 bg-slate-50/70 space-y-3">
+            <div class="p-6 sm:px-9 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div class="rounded-xl bg-white p-3.5 ring-1 ring-slate-200/80">
-                  <p class="text-[11px] text-slate-500 font-medium">Montant total TTC</p>
-                  <p class="mt-0.5 font-display text-lg font-bold text-slate-900 money">
+                <div class="rounded-xl bg-white dark:bg-slate-900 p-3.5 ring-1 ring-slate-200/80 dark:ring-slate-700/80">
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Montant total TTC</p>
+                  <p class="mt-0.5 font-display text-lg font-bold text-slate-900 dark:text-slate-100 money">
                     {{ formatAmount(inv.totalAmount, inv.currency) }}
                   </p>
                 </div>
-                <div class="rounded-xl bg-emerald-50/70 p-3.5 ring-1 ring-emerald-200/80">
-                  <p class="text-[11px] text-emerald-700 font-medium">Déjà réglé ({{ paidPercent() }}%)</p>
-                  <p class="mt-0.5 font-display text-lg font-bold text-emerald-700 money">
+                <div class="rounded-xl bg-emerald-50/70 dark:bg-emerald-500/10 p-3.5 ring-1 ring-emerald-200/80 dark:ring-emerald-500/25">
+                  <p class="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">Déjà réglé ({{ paidPercent() }}%)</p>
+                  <p class="mt-0.5 font-display text-lg font-bold text-emerald-700 dark:text-emerald-300 money">
                     {{ formatAmount(inv.amountPaid, inv.currency) }}
                   </p>
                 </div>
@@ -119,26 +123,26 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                   class="rounded-xl p-3.5 ring-1"
                   [class]="
                     inv.remainingAmount > 0
-                      ? 'bg-rose-50/70 ring-rose-200/80'
-                      : 'bg-emerald-50/70 ring-emerald-200/80'
+                      ? 'bg-rose-50/70 dark:bg-rose-500/10 ring-rose-200/80 dark:ring-rose-500/25'
+                      : 'bg-emerald-50/70 dark:bg-emerald-500/10 ring-emerald-200/80 dark:ring-emerald-500/25'
                   "
                 >
                   <p
                     class="text-[11px] font-medium"
-                    [class]="inv.remainingAmount > 0 ? 'text-rose-700' : 'text-emerald-700'"
+                    [class]="inv.remainingAmount > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'"
                   >
                     Reste à régler
                   </p>
                   <p
                     class="mt-0.5 font-display text-lg font-bold money"
-                    [class]="inv.remainingAmount > 0 ? 'text-rose-700' : 'text-emerald-700'"
+                    [class]="inv.remainingAmount > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'"
                   >
                     {{ formatAmount(inv.remainingAmount, inv.currency) }}
                   </p>
                 </div>
               </div>
 
-              <div class="h-2 w-full rounded-full bg-slate-200/70 overflow-hidden">
+              <div class="h-2 w-full rounded-full bg-slate-200/70 dark:bg-slate-700 overflow-hidden">
                 <div
                   class="h-full rounded-full transition-all duration-700"
                   [class]="inv.remainingAmount <= 0 ? 'bg-emerald-500' : 'bg-indigo-500'"
@@ -199,12 +203,12 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             </div>
 
             <!-- Totals & Bank Details with 1-Click Copy -->
-            <div class="p-6 sm:p-9 bg-slate-50/60 border-t border-slate-100 flex flex-col md:flex-row justify-between gap-6">
+            <div class="p-6 sm:p-9 bg-slate-50/60 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex flex-col md:flex-row justify-between gap-6">
               <div class="space-y-4 max-w-md">
                 @if (inv.company.bankDetails) {
-                  <div class="rounded-2xl bg-white p-4 ring-1 ring-slate-200/90 shadow-2xs space-y-2">
+                  <div class="rounded-2xl bg-white dark:bg-slate-900 p-4 ring-1 ring-slate-200/90 dark:ring-slate-700 shadow-2xs space-y-2">
                     <div class="flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-1.5 text-xs font-bold text-indigo-700">
+                      <div class="flex items-center gap-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300">
                         <lucide-icon [img]="LandmarkIcon" class="w-4 h-4" />
                         <span>Coordonnées bancaires (virement)</span>
                       </div>
@@ -214,15 +218,15 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                         class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer"
                         [class]="
                           copiedBank()
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700'
+                            ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 hover:text-indigo-700 dark:hover:text-indigo-300'
                         "
                       >
                         <lucide-icon [img]="copiedBank() ? CheckIcon : CopyIcon" class="w-3 h-3" />
                         <span>{{ copiedBank() ? 'Copié !' : 'Copier' }}</span>
                       </button>
                     </div>
-                    <p class="text-xs text-slate-700 font-mono whitespace-pre-line leading-relaxed">
+                    <p class="text-xs text-slate-700 dark:text-slate-300 font-mono whitespace-pre-line leading-relaxed">
                       {{ inv.company.bankDetails }}
                     </p>
                   </div>
@@ -266,7 +270,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             </div>
 
             @if (inv.company.legalFooterNote) {
-              <div class="px-6 py-4 bg-white border-t border-slate-100 text-center text-[11px] text-slate-400">
+              <div class="px-6 py-4 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 text-center text-[11px] text-slate-400">
                 {{ inv.company.legalFooterNote }}
               </div>
             }

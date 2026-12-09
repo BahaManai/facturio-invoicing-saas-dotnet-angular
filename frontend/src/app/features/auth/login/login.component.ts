@@ -17,12 +17,13 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { extractApiErrorMessage } from '../../../core/models/api.models';
 import { getControlError, isControlInvalid } from '../../../core/utils/form-validation.utils';
 import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.component';
+import { ThemeToggleComponent } from '../../../shared/components/theme-toggle.component';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, LucideAngularModule, FacturioLogoComponent],
+  imports: [ReactiveFormsModule, RouterLink, LucideAngularModule, FacturioLogoComponent, ThemeToggleComponent],
   template: `
-    <div class="min-h-screen flex bg-[#f6f8fb]">
+    <div class="min-h-screen flex bg-[#f6f8fb] dark:bg-[#090d16] transition-colors">
       <!-- Left FinTech Brand Panel -->
       <div class="hidden lg:flex lg:w-[46%] xl:w-[48%] relative overflow-hidden bg-[#0b1120] bg-ledger-grid text-white flex-col justify-between p-12">
         <div class="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full bg-indigo-600/25 blur-3xl"></div>
@@ -96,17 +97,21 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
       </div>
 
       <!-- Right Form Panel -->
-      <div class="flex-1 flex flex-col justify-center py-10 px-5 sm:px-10 lg:px-14">
+      <div class="relative flex-1 flex flex-col justify-center py-10 px-5 sm:px-10 lg:px-14">
+        <div class="absolute top-5 right-5">
+          <app-theme-toggle />
+        </div>
+
         <div class="w-full max-w-md mx-auto animate-fade-up">
           <div class="lg:hidden mb-8 flex justify-center">
             <app-facturio-logo size="md" theme="light" />
           </div>
 
           <div class="mb-7">
-            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
               Bon retour sur Facturio
             </h1>
-            <p class="mt-1.5 text-sm text-slate-600">
+            <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
               Connectez-vous à votre espace entreprise sécurisé.
             </p>
           </div>
@@ -181,7 +186,7 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
             </form>
 
             <!-- Demo Tenants Quick-Fill Cards -->
-            <div class="mt-6 pt-5 border-t border-slate-100 space-y-2.5">
+            <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
               <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-center">
                 Explorer avec un compte de démonstration
               </p>
@@ -192,17 +197,17 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
                   class="text-left rounded-xl border p-3 transition-all cursor-pointer"
                   [class]="
                     selectedDemo() === 'admin@atlas-digital.tn'
-                      ? 'border-indigo-500 bg-indigo-50/70 ring-2 ring-indigo-500/15'
-                      : 'border-slate-200 bg-slate-50/60 hover:bg-indigo-50/40 hover:border-indigo-200'
+                      ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 ring-2 ring-indigo-500/15'
+                      : 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/60 hover:bg-indigo-50/40 dark:hover:bg-slate-800 hover:border-indigo-200 dark:hover:border-indigo-500/40'
                   "
                 >
                   <div class="flex items-center justify-between gap-1">
-                    <span class="text-xs font-bold text-slate-900">Atlas Digital</span>
-                    <span class="rounded bg-indigo-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-indigo-700">
+                    <span class="text-xs font-bold text-slate-900 dark:text-slate-100">Atlas Digital</span>
+                    <span class="rounded bg-indigo-100 dark:bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
                       TND
                     </span>
                   </div>
-                  <p class="mt-0.5 text-[11px] text-slate-500 truncate">TVA 19% · Timbre 1 TND</p>
+                  <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">TVA 19% · Timbre 1 TND</p>
                 </button>
 
                 <button
@@ -211,25 +216,25 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
                   class="text-left rounded-xl border p-3 transition-all cursor-pointer"
                   [class]="
                     selectedDemo() === 'admin@nova-conseil.fr'
-                      ? 'border-indigo-500 bg-indigo-50/70 ring-2 ring-indigo-500/15'
-                      : 'border-slate-200 bg-slate-50/60 hover:bg-indigo-50/40 hover:border-indigo-200'
+                      ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 ring-2 ring-indigo-500/15'
+                      : 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/60 hover:bg-indigo-50/40 dark:hover:bg-slate-800 hover:border-indigo-200 dark:hover:border-indigo-500/40'
                   "
                 >
                   <div class="flex items-center justify-between gap-1">
-                    <span class="text-xs font-bold text-slate-900">Nova Conseil</span>
-                    <span class="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700">
+                    <span class="text-xs font-bold text-slate-900 dark:text-slate-100">Nova Conseil</span>
+                    <span class="rounded bg-emerald-100 dark:bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                       EUR
                     </span>
                   </div>
-                  <p class="mt-0.5 text-[11px] text-slate-500 truncate">TVA 20% · Espace isolé</p>
+                  <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">TVA 20% · Espace isolé</p>
                 </button>
               </div>
             </div>
           </div>
 
-          <p class="mt-6 text-center text-sm text-slate-600">
+          <p class="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
             Nouvelle entreprise sur Facturio ?
-            <a routerLink="/register" class="font-semibold text-indigo-600 hover:text-indigo-500">
+            <a routerLink="/register" class="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
               Créer un espace gratuit
             </a>
           </p>

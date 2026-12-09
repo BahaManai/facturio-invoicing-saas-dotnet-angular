@@ -32,6 +32,7 @@ import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationsService } from '../../core/services/notifications.service';
 import { FacturioLogoComponent } from '../../shared/components/facturio-logo.component';
+import { ThemeToggleComponent } from '../../shared/components/theme-toggle.component';
 
 interface NavGroup {
   label: string;
@@ -47,15 +48,17 @@ interface NavGroup {
     DatePipe,
     LucideAngularModule,
     FacturioLogoComponent,
+    ThemeToggleComponent,
   ],
   template: `
-    <div class="min-h-screen bg-[#f6f8fb] flex flex-col md:flex-row">
+    <div class="min-h-screen bg-[#f6f8fb] dark:bg-[#090d16] flex flex-col md:flex-row transition-colors">
       <!-- Mobile top bar -->
       <header class="md:hidden h-14 px-4 bg-[#0b1120] text-white flex items-center justify-between border-b border-white/10 sticky top-0 z-40">
         <a routerLink="/app/dashboard" (click)="mobileMenuOpen.set(false)">
           <app-facturio-logo size="sm" theme="dark" />
         </a>
         <div class="flex items-center gap-2">
+          <app-theme-toggle variant="dark-surface" />
           <span
             class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium"
             [class]="
@@ -193,13 +196,15 @@ interface NavGroup {
       <!-- Main Column -->
       <div class="flex-1 min-w-0 flex flex-col">
         <!-- Sticky Translucent Topbar -->
-        <header class="hidden md:flex sticky top-0 z-30 h-16 px-6 lg:px-8 items-center justify-between gap-4 bg-white/85 backdrop-blur-md border-b border-slate-200/75">
+        <header class="hidden md:flex sticky top-0 z-30 h-16 px-6 lg:px-8 items-center justify-between gap-4 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/75 dark:border-slate-800 transition-colors">
           <div class="min-w-0">
-            <p class="text-sm font-semibold text-slate-900 truncate">{{ currentSection().title }}</p>
-            <p class="text-xs text-slate-500 truncate">{{ currentSection().subtitle }}</p>
+            <p class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{{ currentSection().title }}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ currentSection().subtitle }}</p>
           </div>
 
           <div class="flex items-center gap-2.5">
+            <app-theme-toggle />
+
             <!-- Quick Create Dropdown -->
             <div class="relative">
               <button
@@ -214,13 +219,13 @@ interface NavGroup {
 
               @if (quickMenuOpen()) {
                 <div
-                  class="absolute right-0 mt-2 w-56 rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-slate-200/90 animate-fade-up z-40"
+                  class="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-slate-900 p-1.5 shadow-xl ring-1 ring-slate-200/90 dark:ring-slate-700/80 animate-fade-up z-40"
                   (click)="$event.stopPropagation()"
                 >
                   <a
                     routerLink="/app/quotes/new"
                     (click)="closeMenus()"
-                    class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
+                    class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
                   >
                     <lucide-icon [img]="FileSpreadsheetIcon" class="w-4 h-4 text-indigo-500" />
                     <span>Nouveau devis</span>
@@ -228,16 +233,16 @@ interface NavGroup {
                   <a
                     routerLink="/app/invoices/new"
                     (click)="closeMenus()"
-                    class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
+                    class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
                   >
-                    <lucide-icon [img]="ReceiptIcon" class="w-4 h-4 text-emerald-600" />
+                    <lucide-icon [img]="ReceiptIcon" class="w-4 h-4 text-emerald-500" />
                     <span>Nouvelle facture</span>
                   </a>
-                  <div class="my-1 border-t border-slate-100"></div>
+                  <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
                   <a
                     routerLink="/app/clients"
                     (click)="closeMenus()"
-                    class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                    class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
                   >
                     <lucide-icon [img]="UsersIcon" class="w-4 h-4 text-slate-400" />
                     <span>Gérer les clients</span>
@@ -245,7 +250,7 @@ interface NavGroup {
                   <a
                     routerLink="/app/catalog"
                     (click)="closeMenus()"
-                    class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                    class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
                   >
                     <lucide-icon [img]="PackageIcon" class="w-4 h-4 text-slate-400" />
                     <span>Gérer le catalogue</span>
@@ -260,7 +265,7 @@ interface NavGroup {
                 type="button"
                 (click)="toggleNotifMenu($event)"
                 title="Centre de notifications temps réel"
-                class="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
+                class="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
               >
                 <lucide-icon [img]="BellIcon" class="w-4 h-4" />
                 @if (notifications.history().length > 0) {
@@ -272,30 +277,30 @@ interface NavGroup {
 
               @if (notifMenuOpen()) {
                 <div
-                  class="absolute right-0 mt-2 w-80 rounded-2xl bg-white shadow-xl ring-1 ring-slate-200/90 overflow-hidden animate-fade-up z-40"
+                  class="absolute right-0 mt-2 w-80 rounded-2xl bg-white dark:bg-slate-900 shadow-xl ring-1 ring-slate-200/90 dark:ring-slate-700/80 overflow-hidden animate-fade-up z-40"
                   (click)="$event.stopPropagation()"
                 >
-                  <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-900">Activité temps réel</span>
-                    <span class="text-[11px] font-medium" [class]="notifications.connected() ? 'text-emerald-600' : 'text-slate-400'">
+                  <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-900 dark:text-slate-100">Activité temps réel</span>
+                    <span class="text-[11px] font-medium" [class]="notifications.connected() ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'">
                       {{ notifications.connected() ? 'SignalR connecté' : 'Hors ligne' }}
                     </span>
                   </div>
                   @if (notifications.history().length === 0) {
-                    <div class="p-6 text-center text-xs text-slate-500">
+                    <div class="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                       Aucune notification récente sur cette session.
                     </div>
                   } @else {
-                    <div class="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                    <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                       @for (item of notifications.history(); track item.id) {
-                        <div class="px-4 py-3 hover:bg-slate-50/70">
+                        <div class="px-4 py-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/60">
                           <div class="flex items-center justify-between gap-2">
-                            <p class="text-xs font-semibold text-slate-900 truncate">{{ item.title }}</p>
+                            <p class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">{{ item.title }}</p>
                             <span class="text-[10px] text-slate-400 shrink-0">
                               {{ item.occurredAt | date: 'HH:mm' }}
                             </span>
                           </div>
-                          <p class="mt-0.5 text-[11px] text-slate-600 leading-relaxed">{{ item.message }}</p>
+                          <p class="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">{{ item.message }}</p>
                         </div>
                       }
                     </div>
@@ -322,7 +327,7 @@ interface NavGroup {
         >
           @for (toast of notifications.toasts(); track toast.id) {
             <div
-              class="pointer-events-auto relative overflow-hidden rounded-2xl bg-white/95 backdrop-blur-md p-4 shadow-xl ring-1 ring-slate-200/90 animate-slide-in-right"
+              class="pointer-events-auto relative overflow-hidden rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-4 shadow-xl ring-1 ring-slate-200/90 dark:ring-slate-700/80 animate-slide-in-right"
             >
               <div class="flex items-start gap-3">
                 <div
@@ -335,20 +340,20 @@ interface NavGroup {
                   />
                 </div>
                 <div class="min-w-0 flex-1">
-                  <p class="text-sm font-semibold text-slate-900">{{ toast.title }}</p>
-                  <p class="mt-0.5 text-xs text-slate-600 leading-relaxed">{{ toast.message }}</p>
+                  <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">{{ toast.title }}</p>
+                  <p class="mt-0.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{{ toast.message }}</p>
                 </div>
                 <button
                   type="button"
                   (click)="notifications.dismissToast(toast.id)"
-                  class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+                  class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                   aria-label="Fermer la notification"
                 >
                   <lucide-icon [img]="XIcon" class="w-4 h-4" />
                 </button>
               </div>
               <!-- Countdown progress bar -->
-              <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-slate-100">
+              <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-slate-100 dark:bg-slate-800">
                 <div
                   class="h-full animate-toast-progress"
                   [class]="toastBarAccent(toast.type)"

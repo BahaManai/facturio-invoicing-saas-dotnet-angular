@@ -45,15 +45,15 @@ type SettingsTab = 'company' | 'team' | 'audit';
       </div>
 
       <!-- Segmented Pill Tabs -->
-      <div class="inline-flex flex-wrap gap-1 rounded-2xl bg-slate-200/60 p-1">
+      <div class="inline-flex flex-wrap gap-1 rounded-2xl bg-slate-200/60 dark:bg-slate-800/90 p-1">
         <button
           type="button"
           (click)="switchTab('company')"
           class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer"
           [class]="
             activeTab() === 'company'
-              ? 'bg-white text-indigo-700 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
           "
         >
           <lucide-icon [img]="Building2Icon" class="w-4 h-4" />
@@ -67,8 +67,8 @@ type SettingsTab = 'company' | 'team' | 'audit';
             class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer"
             [class]="
               activeTab() === 'team'
-                ? 'bg-white text-indigo-700 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
             "
           >
             <lucide-icon [img]="UsersIcon" class="w-4 h-4" />
@@ -81,8 +81,8 @@ type SettingsTab = 'company' | 'team' | 'audit';
             class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer"
             [class]="
               activeTab() === 'audit'
-                ? 'bg-white text-indigo-700 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
             "
           >
             <lucide-icon [img]="HistoryIcon" class="w-4 h-4" />
@@ -578,11 +578,11 @@ type SettingsTab = 'company' | 'team' | 'audit';
             <div class="p-12 text-center text-sm text-slate-500">Aucune entrée dans le journal d'audit.</div>
           } @else {
             <div class="p-6">
-              <ol class="relative border-l border-slate-200 ml-2.5 space-y-5">
+              <ol class="relative border-l border-slate-200 dark:border-slate-700 ml-2.5 space-y-5">
                 @for (log of auditLogs(); track log.id) {
                   <li class="ml-6">
                     <span
-                      class="absolute -left-2 flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-white"
+                      class="absolute -left-2 flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-white dark:ring-[#111827]"
                       [class]="auditDotClass(log.action)"
                     ></span>
                     <div class="rounded-xl bg-slate-50/70 p-3.5 ring-1 ring-slate-200/70 hover:bg-slate-50 transition-colors">

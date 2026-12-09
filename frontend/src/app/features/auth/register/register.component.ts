@@ -14,12 +14,13 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { extractApiErrorMessage } from '../../../core/models/api.models';
 import { getControlError, isControlInvalid } from '../../../core/utils/form-validation.utils';
 import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.component';
+import { ThemeToggleComponent } from '../../../shared/components/theme-toggle.component';
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, LucideAngularModule, FacturioLogoComponent],
+  imports: [ReactiveFormsModule, RouterLink, LucideAngularModule, FacturioLogoComponent, ThemeToggleComponent],
   template: `
-    <div class="min-h-screen flex bg-[#f6f8fb]">
+    <div class="min-h-screen flex bg-[#f6f8fb] dark:bg-[#090d16] transition-colors">
       <!-- Left FinTech Brand Panel -->
       <div class="hidden lg:flex lg:w-[40%] relative overflow-hidden bg-[#0b1120] bg-ledger-grid text-white flex-col justify-between p-12">
         <div class="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full bg-indigo-600/25 blur-3xl"></div>
@@ -66,17 +67,21 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
       </div>
 
       <!-- Right Onboarding Form Panel -->
-      <div class="flex-1 flex flex-col justify-center py-10 px-5 sm:px-10 lg:px-12 overflow-y-auto">
+      <div class="relative flex-1 flex flex-col justify-center py-10 px-5 sm:px-10 lg:px-12 overflow-y-auto">
+        <div class="absolute top-5 right-5">
+          <app-theme-toggle />
+        </div>
+
         <div class="w-full max-w-xl mx-auto animate-fade-up">
           <div class="lg:hidden mb-6 flex justify-center">
             <app-facturio-logo size="md" theme="light" />
           </div>
 
           <div class="mb-6">
-            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
               Créer votre espace entreprise
             </h1>
-            <p class="mt-1.5 text-sm text-slate-600">
+            <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
               Configurez votre Tenant et votre compte Administrateur principal.
             </p>
           </div>
@@ -276,9 +281,9 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
             </form>
           </div>
 
-          <p class="mt-6 text-center text-sm text-slate-600">
+          <p class="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
             Vous avez déjà un compte ?
-            <a routerLink="/login" class="font-semibold text-indigo-600 hover:text-indigo-500">
+            <a routerLink="/login" class="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
               Se connecter
             </a>
           </p>

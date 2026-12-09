@@ -16,6 +16,7 @@ import { PublicPortalService } from '../../core/services/public-portal.service';
 import { downloadBlob, formatMoney } from '../../core/utils/format.utils';
 import { FacturioLogoComponent } from '../../shared/components/facturio-logo.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge.component';
+import { ThemeToggleComponent } from '../../shared/components/theme-toggle.component';
 
 @Component({
   selector: 'app-public-quote-page',
@@ -25,17 +26,21 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
     LucideAngularModule,
     StatusBadgeComponent,
     FacturioLogoComponent,
+    ThemeToggleComponent,
   ],
   template: `
-    <div class="min-h-screen bg-[#eef2f7] bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.09),_transparent_55%)] py-8 px-4 sm:px-6 lg:px-8">
+    <div class="min-h-screen bg-[#eef2f7] dark:bg-[#090d16] bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.09),_transparent_55%)] py-8 px-4 sm:px-6 lg:px-8 transition-colors">
       <div class="max-w-4xl mx-auto space-y-6 animate-fade-up">
         <!-- Brand & Trust Bar -->
-        <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <app-facturio-logo size="sm" theme="light" subtitle="Portail Client" />
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 font-medium text-slate-600 ring-1 ring-slate-200/80">
-            <lucide-icon [img]="ShieldCheckIcon" class="w-3.5 h-3.5 text-emerald-600" />
-            <span>Lien chiffré · Accès direct</span>
-          </span>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/80 dark:bg-slate-800/80 px-3 py-1 font-medium text-slate-600 dark:text-slate-300 ring-1 ring-slate-200/80 dark:ring-slate-700">
+              <lucide-icon [img]="ShieldCheckIcon" class="w-3.5 h-3.5 text-emerald-500" />
+              <span>Lien chiffré · Accès direct</span>
+            </span>
+            <app-theme-toggle />
+          </div>
         </div>
 
         @if (errorMessage()) {
@@ -75,7 +80,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
           }
 
           <!-- Official Paper Sheet Document -->
-          <div class="relative rounded-3xl bg-white shadow-[0_20px_60px_-20px_rgba(15,23,42,0.18)] ring-1 ring-slate-200/90 overflow-hidden">
+          <div class="relative rounded-3xl bg-white dark:bg-slate-900 shadow-[0_20px_60px_-20px_rgba(15,23,42,0.18)] dark:shadow-black/50 ring-1 ring-slate-200/90 dark:ring-slate-800 overflow-hidden">
             <!-- Header -->
             <div class="relative p-6 sm:p-9 bg-[#0b1120] bg-ledger-grid text-white flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
               <div class="space-y-1.5">
@@ -131,22 +136,22 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             </div>
 
             <!-- Parties & Dates -->
-            <div class="p-6 sm:p-9 grid grid-cols-1 sm:grid-cols-2 gap-6 border-b border-slate-100 bg-slate-50/50 text-sm">
+            <div class="p-6 sm:p-9 grid grid-cols-1 sm:grid-cols-2 gap-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-sm">
               <div>
                 <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Destinataire</p>
-                <p class="mt-1 font-display font-bold text-slate-900">{{ q.client.companyName }}</p>
+                <p class="mt-1 font-display font-bold text-slate-900 dark:text-slate-100">{{ q.client.companyName }}</p>
                 @if (q.client.contactName) {
-                  <p class="text-xs text-slate-600">À l'attention de {{ q.client.contactName }}</p>
+                  <p class="text-xs text-slate-600 dark:text-slate-400">À l'attention de {{ q.client.contactName }}</p>
                 }
-                <p class="text-xs text-slate-600">{{ q.client.email }}</p>
+                <p class="text-xs text-slate-600 dark:text-slate-400">{{ q.client.email }}</p>
                 @if (q.client.taxNumber) {
-                  <p class="text-xs font-mono text-slate-500 mt-0.5">MF : {{ q.client.taxNumber }}</p>
+                  <p class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">MF : {{ q.client.taxNumber }}</p>
                 }
               </div>
 
-              <div class="sm:text-right space-y-1 text-xs text-slate-600 money">
-                <p>Date d'émission : <strong class="text-slate-900">{{ q.issueDate | date: 'dd/MM/yyyy' }}</strong></p>
-                <p>Valide jusqu'au : <strong class="text-slate-900">{{ q.validUntil | date: 'dd/MM/yyyy' }}</strong></p>
+              <div class="sm:text-right space-y-1 text-xs text-slate-600 dark:text-slate-400 money">
+                <p>Date d'émission : <strong class="text-slate-900 dark:text-slate-100">{{ q.issueDate | date: 'dd/MM/yyyy' }}</strong></p>
+                <p>Valide jusqu'au : <strong class="text-slate-900 dark:text-slate-100">{{ q.validUntil | date: 'dd/MM/yyyy' }}</strong></p>
                 @if (q.acceptedAt) {
                   <p class="inline-flex items-center gap-1 text-emerald-700 font-semibold pt-1.5">
                     <lucide-icon [img]="CheckCircle2Icon" class="w-3.5 h-3.5" />
@@ -188,7 +193,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             </div>
 
             <!-- Totals -->
-            <div class="p-6 sm:p-9 bg-slate-50/60 border-t border-slate-100 flex flex-col md:flex-row justify-between gap-6">
+            <div class="p-6 sm:p-9 bg-slate-50/60 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex flex-col md:flex-row justify-between gap-6">
               <div class="space-y-3 text-xs text-slate-600 max-w-md">
                 @if (q.notes) {
                   <div>
@@ -230,12 +235,12 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
 
             <!-- Client Decision Panel -->
             @if (q.canRespond) {
-              <div class="p-6 sm:p-9 border-t border-indigo-100 bg-gradient-to-r from-indigo-50/80 via-white to-emerald-50/60 space-y-4">
+              <div class="p-6 sm:p-9 border-t border-indigo-100 dark:border-indigo-500/20 bg-gradient-to-r from-indigo-50/80 via-white to-emerald-50/60 dark:from-indigo-950/40 dark:via-slate-900 dark:to-emerald-950/30 space-y-4">
                 <div>
-                  <h2 class="font-display text-base font-bold text-slate-900">
+                  <h2 class="font-display text-base font-bold text-slate-900 dark:text-white">
                     Valider ce devis en ligne
                   </h2>
-                  <p class="text-xs text-slate-600">
+                  <p class="text-xs text-slate-600 dark:text-slate-400">
                     Votre réponse est transmise instantanément et de façon sécurisée à {{ q.company.name }}.
                   </p>
                 </div>
@@ -270,7 +275,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             }
 
             @if (q.company.legalFooterNote) {
-              <div class="px-6 py-4 bg-white border-t border-slate-100 text-center text-[11px] text-slate-400">
+              <div class="px-6 py-4 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 text-center text-[11px] text-slate-400">
                 {{ q.company.legalFooterNote }}
               </div>
             }
