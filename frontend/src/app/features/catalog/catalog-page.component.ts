@@ -1,21 +1,27 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
+  Loader2,
   LucideAngularModule,
   Package,
   Pencil,
   Plus,
   Search,
   Trash2,
+  X,
 } from 'lucide-angular';
+import { EMPTY, Subject, catchError, debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { CatalogItem, extractApiErrorMessage } from '../../core/models/api.models';
 import { CatalogService } from '../../core/services/catalog.service';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { NotificationsService } from '../../core/services/notifications.service';
 import { formatMoney } from '../../core/utils/format.utils';
+import { getControlError, isControlInvalid } from '../../core/utils/form-validation.utils';
 import { SlideOverDrawerComponent } from '../../shared/components/slide-over-drawer.component';
 
 @Component({
@@ -58,7 +64,7 @@ import { SlideOverDrawerComponent } from '../../shared/components/slide-over-dra
         subtitle="Définissez le tarif HT, l'unité et le taux de TVA par défaut."
         (closed)="closeForm()"
       >
-        <form [formGroup]="itemForm" (ngSubmit)="onSaveItem()" class="space-y-5">
+        <form [formGroup]="itemForm" (ngSubmit)="onSaveItem()" novalidate class="space-y-5">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
@@ -68,8 +74,12 @@ import { SlideOverDrawerComponent } from '../../shared/components/slide-over-dra
                 type="text"
                 formControlName="code"
                 placeholder="Ex. DEV-DAY"
+                [class.border-rose-400]="isInvalid(itemForm.controls.code)"
                 class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm font-mono focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
+              @if (controlError(itemForm.controls.code); as err) {
+                <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+              }
             </div>
 
             <div>
@@ -96,8 +106,12 @@ import { SlideOverDrawerComponent } from '../../shared/components/slide-over-dra
                 type="text"
                 formControlName="name"
                 placeholder="Ex. Développement Full-Stack Senior"
+                [class.border-rose-400]="isInvalid(itemForm.controls.name)"
                 class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
+              @if (controlError(itemForm.controls.name); as err) {
+                <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+              }
             </div>
 
             <div>
@@ -109,8 +123,12 @@ import { SlideOverDrawerComponent } from '../../shared/components/slide-over-dra
                 step="0.001"
                 min="0"
                 formControlName="unitPrice"
+                [class.border-rose-400]="isInvalid(itemForm.controls.unitPrice)"
                 class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
+              @if (controlError(itemForm.controls.unitPrice); as err) {
+                <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+              }
             </div>
 
             <div>
@@ -123,8 +141,12 @@ import { SlideOverDrawerComponent } from '../../shared/components/slide-over-dra
                 min="0"
                 max="100"
                 formControlName="defaultVatRate"
+                [class.border-rose-400]="isInvalid(itemForm.controls.defaultVatRate)"
                 class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
+              @if (controlError(itemForm.controls.defaultVatRate); as err) {
+                <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+              }
             </div>
 
             @if (editingItemId()) {
@@ -163,7 +185,7 @@ import { SlideOverDrawerComponent } from '../../shared/components/slide-over-dra
             </button>
             <button
               type="submit"
-              [disabled]="itemForm.invalid || saving()"
+              [disabled]="saving()"
               class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
             >
               {{ saving() ? 'Enregistrement...' : editingItemId() ? 'Mettre à jour' : 'Créer l’article' }}
@@ -174,27 +196,33 @@ import { SlideOverDrawerComponent } from '../../shared/components/slide-over-dra
 
       <!-- Table Card -->
       <div class="card-fintech rounded-2xl overflow-hidden">
+        <!-- Real-time Search & Active Toggle -->
         <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-3 flex-1">
-            <div class="relative flex-1 min-w-[220px] max-w-md">
-              <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                <lucide-icon [img]="SearchIcon" class="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                [(ngModel)]="searchTerm"
-                (keyup.enter)="onFilterChange()"
-                placeholder="Rechercher par code, nom ou description..."
-                class="block w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
-              />
+          <div class="relative flex-1 min-w-[220px] max-w-md">
+            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+              <lucide-icon [img]="SearchIcon" class="w-4 h-4" />
             </div>
-            <button
-              type="button"
-              (click)="onFilterChange()"
-              class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              Filtrer
-            </button>
+            <input
+              type="text"
+              [ngModel]="searchTerm()"
+              (ngModelChange)="onSearchInput($event)"
+              placeholder="Rechercher par code, nom ou description..."
+              class="block w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-10 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
+            />
+            <div class="absolute inset-y-0 right-0 flex items-center pr-2.5">
+              @if (searching()) {
+                <lucide-icon [img]="Loader2Icon" class="w-4 h-4 text-indigo-500 animate-spin" />
+              } @else if (searchTerm()) {
+                <button
+                  type="button"
+                  (click)="clearSearch()"
+                  aria-label="Effacer la recherche"
+                  class="rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-600 cursor-pointer"
+                >
+                  <lucide-icon [img]="XIcon" class="w-3.5 h-3.5" />
+                </button>
+              }
+            </div>
           </div>
 
           <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
@@ -208,7 +236,7 @@ import { SlideOverDrawerComponent } from '../../shared/components/slide-over-dra
           </label>
         </div>
 
-        @if (loading()) {
+        @if (initialLoading()) {
           <div class="p-6 space-y-3">
             @for (row of [1, 2, 3, 4]; track row) {
               <div class="flex items-center justify-between gap-4">
@@ -225,18 +253,24 @@ import { SlideOverDrawerComponent } from '../../shared/components/slide-over-dra
             <div class="mx-auto h-12 w-12 rounded-2xl bg-indigo-50 text-indigo-500 ring-1 ring-indigo-100 flex items-center justify-center">
               <lucide-icon [img]="PackageIcon" class="w-6 h-6" />
             </div>
-            <h3 class="mt-3 text-sm font-bold text-slate-900">Aucun article dans le catalogue</h3>
+            <h3 class="mt-3 text-sm font-bold text-slate-900">Aucun article trouvé</h3>
             <p class="mt-1 text-xs text-slate-500 max-w-xs mx-auto">
-              Créez vos prestations et produits pour accélérer la saisie de vos devis et factures.
+              @if (searchTerm().trim()) {
+                Aucun produit ou service ne correspond à « {{ searchTerm() }} ».
+              } @else {
+                Créez vos prestations et produits pour accélérer la saisie de vos devis et factures.
+              }
             </p>
-            <button
-              type="button"
-              (click)="openCreateForm()"
-              class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
-            >
-              <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
-              <span>Créer un article</span>
-            </button>
+            @if (!searchTerm().trim()) {
+              <button
+                type="button"
+                (click)="openCreateForm()"
+                class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+              >
+                <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
+                <span>Créer un article</span>
+              </button>
+            }
           </div>
         } @else {
           <div class="overflow-x-auto">
@@ -303,31 +337,14 @@ import { SlideOverDrawerComponent } from '../../shared/components/slide-over-dra
                         <span>Modifier</span>
                       </button>
                       @if (authService.isAdmin()) {
-                        @if (confirmDeleteId() === item.id) {
-                          <button
-                            type="button"
-                            (click)="onDeleteItem(item)"
-                            class="inline-flex items-center rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer"
-                          >
-                            Confirmer
-                          </button>
-                          <button
-                            type="button"
-                            (click)="confirmDeleteId.set(null)"
-                            class="inline-flex items-center rounded-lg px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-100 cursor-pointer"
-                          >
-                            Annuler
-                          </button>
-                        } @else {
-                          <button
-                            type="button"
-                            (click)="confirmDeleteId.set(item.id)"
-                            class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
-                          >
-                            <lucide-icon [img]="Trash2Icon" class="w-3.5 h-3.5" />
-                            <span>Archiver</span>
-                          </button>
-                        }
+                        <button
+                          type="button"
+                          (click)="onDeleteItem(item)"
+                          class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        >
+                          <lucide-icon [img]="Trash2Icon" class="w-3.5 h-3.5" />
+                          <span>Archiver</span>
+                        </button>
                       }
                     </td>
                   </tr>
@@ -370,10 +387,14 @@ export class CatalogPageComponent implements OnInit {
   protected readonly authService = inject(AuthService);
   private readonly catalogService = inject(CatalogService);
   private readonly notifications = inject(NotificationsService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly PlusIcon = Plus;
   protected readonly SearchIcon = Search;
+  protected readonly Loader2Icon = Loader2;
+  protected readonly XIcon = X;
   protected readonly PackageIcon = Package;
   protected readonly PencilIcon = Pencil;
   protected readonly Trash2Icon = Trash2;
@@ -385,28 +406,73 @@ export class CatalogPageComponent implements OnInit {
   protected readonly totalCount = signal(0);
   protected readonly page = signal(1);
   protected readonly totalPages = signal(1);
-  protected readonly loading = signal(false);
+  protected readonly initialLoading = signal(true);
+  protected readonly searching = signal(false);
   protected readonly saving = signal(false);
   protected readonly showForm = signal(false);
   protected readonly editingItemId = signal<string | null>(null);
-  protected readonly confirmDeleteId = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly searchTerm = signal('');
 
-  protected searchTerm = '';
+  protected readonly isInvalid = isControlInvalid;
+  protected readonly controlError = getControlError;
+
   protected activeOnly = false;
 
+  private readonly searchInput$ = new Subject<string>();
+  private readonly loadTrigger$ = new Subject<void>();
+
   protected readonly itemForm = this.fb.nonNullable.group({
-    code: [''],
+    code: ['', [Validators.maxLength(50)]],
     name: ['', [Validators.required, Validators.maxLength(200)]],
-    description: [''],
-    unit: ['unité', [Validators.required, Validators.maxLength(50)]],
+    description: ['', [Validators.maxLength(2000)]],
+    unit: ['unité', [Validators.required, Validators.maxLength(30)]],
     unitPrice: [0, [Validators.required, Validators.min(0)]],
     defaultVatRate: [19, [Validators.required, Validators.min(0), Validators.max(100)]],
     isActive: [true],
   });
 
+  constructor() {
+    this.searchInput$
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.page.set(1);
+        this.loadTrigger$.next();
+      });
+
+    this.loadTrigger$
+      .pipe(
+        tap(() => {
+          this.searching.set(true);
+          this.errorMessage.set(null);
+        }),
+        switchMap(() =>
+          this.catalogService.getAll(this.searchTerm(), this.activeOnly, this.page(), 20).pipe(
+            catchError((err) => {
+              this.searching.set(false);
+              this.initialLoading.set(false);
+              this.errorMessage.set(extractApiErrorMessage(err));
+              return EMPTY;
+            }),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((res) => {
+        this.items.set(res.items);
+        this.totalCount.set(res.totalCount);
+        this.totalPages.set(Math.max(1, res.totalPages));
+        this.searching.set(false);
+        this.initialLoading.set(false);
+      });
+  }
+
   ngOnInit(): void {
-    this.loadItems();
+    this.loadTrigger$.next();
   }
 
   protected currency(): string {
@@ -417,33 +483,26 @@ export class CatalogPageComponent implements OnInit {
     return formatMoney(amount, this.currency());
   }
 
+  protected onSearchInput(value: string): void {
+    this.searchTerm.set(value);
+    this.searchInput$.next(value.trim());
+  }
+
+  protected clearSearch(): void {
+    this.searchTerm.set('');
+    this.page.set(1);
+    this.loadTrigger$.next();
+  }
+
   protected onFilterChange(): void {
     this.page.set(1);
-    this.loadItems();
+    this.loadTrigger$.next();
   }
 
   protected goToPage(target: number): void {
     if (target < 1 || target > this.totalPages()) return;
     this.page.set(target);
-    this.loadItems();
-  }
-
-  protected loadItems(): void {
-    this.loading.set(true);
-    this.errorMessage.set(null);
-
-    this.catalogService.getAll(this.searchTerm, this.activeOnly, this.page(), 20).subscribe({
-      next: (res) => {
-        this.items.set(res.items);
-        this.totalCount.set(res.totalCount);
-        this.totalPages.set(Math.max(1, res.totalPages));
-        this.loading.set(false);
-      },
-      error: (err) => {
-        this.loading.set(false);
-        this.errorMessage.set(extractApiErrorMessage(err));
-      },
-    });
+    this.loadTrigger$.next();
   }
 
   protected openCreateForm(): void {
@@ -481,7 +540,11 @@ export class CatalogPageComponent implements OnInit {
   }
 
   protected onSaveItem(): void {
-    if (this.itemForm.invalid || this.saving()) return;
+    if (this.itemForm.invalid) {
+      this.itemForm.markAllAsTouched();
+      return;
+    }
+    if (this.saving()) return;
 
     this.saving.set(true);
     this.errorMessage.set(null);
@@ -516,7 +579,7 @@ export class CatalogPageComponent implements OnInit {
           `${raw.name.trim()} a été enregistré dans le catalogue.`,
         );
         this.closeForm();
-        this.loadItems();
+        this.loadTrigger$.next();
       },
       error: (err) => {
         this.saving.set(false);
@@ -538,25 +601,29 @@ export class CatalogPageComponent implements OnInit {
         isActive: !item.isActive,
       })
       .subscribe({
-        next: () => {
-          this.loadItems();
-        },
+        next: () => this.loadTrigger$.next(),
         error: (err) => this.errorMessage.set(extractApiErrorMessage(err)),
       });
   }
 
-  protected onDeleteItem(item: CatalogItem): void {
+  protected async onDeleteItem(item: CatalogItem): Promise<void> {
+    const confirmed = await this.confirmDialog.confirm({
+      title: `Archiver ${item.name} ?`,
+      message:
+        'Cet article sera retiré du catalogue actif (soft delete). Les lignes déjà présentes sur vos anciens devis et factures resteront intactes.',
+      confirmLabel: 'Archiver l’article',
+      variant: 'danger',
+    });
+
+    if (!confirmed) return;
+
     this.errorMessage.set(null);
     this.catalogService.delete(item.id).subscribe({
       next: () => {
-        this.confirmDeleteId.set(null);
         this.notifications.notifyLocal('Article archivé', `${item.name} a été archivé.`);
-        this.loadItems();
+        this.loadTrigger$.next();
       },
-      error: (err) => {
-        this.confirmDeleteId.set(null);
-        this.errorMessage.set(extractApiErrorMessage(err));
-      },
+      error: (err) => this.errorMessage.set(extractApiErrorMessage(err)),
     });
   }
 }

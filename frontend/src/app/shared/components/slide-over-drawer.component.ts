@@ -1,4 +1,4 @@
-import { Component, HostListener, input, output } from '@angular/core';
+import { Component, HostListener, OnDestroy, effect, input, output } from '@angular/core';
 import { LucideAngularModule, X } from 'lucide-angular';
 
 @Component({
@@ -12,20 +12,22 @@ import { LucideAngularModule, X } from 'lucide-angular';
         aria-modal="true"
         [attr.aria-label]="title()"
       >
-        <!-- Backdrop -->
+        <!-- Full-viewport backdrop -->
         <div
-          class="fixed inset-0 bg-slate-900/35 backdrop-blur-[2px] animate-backdrop-in"
+          class="fixed inset-0 bg-slate-950/45 backdrop-blur-[2px] animate-backdrop-in"
           (click)="closed.emit()"
         ></div>
 
-        <!-- Drawer panel -->
+        <!-- Full-height drawer panel -->
         <div
-          class="relative z-10 flex h-full w-full flex-col bg-white shadow-2xl ring-1 ring-slate-200/80 animate-drawer-in"
+          class="relative z-10 flex h-dvh w-full flex-col bg-white shadow-2xl ring-1 ring-slate-200/80 animate-drawer-in"
           [class]="widthClass()"
         >
-          <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
+          <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5 shrink-0">
             <div class="min-w-0">
-              <h2 class="text-lg font-bold tracking-tight text-slate-900">{{ title() }}</h2>
+              <h2 class="font-display text-lg font-bold tracking-tight text-slate-900">
+                {{ title() }}
+              </h2>
               @if (subtitle()) {
                 <p class="mt-0.5 text-xs text-slate-500">{{ subtitle() }}</p>
               }
@@ -48,7 +50,7 @@ import { LucideAngularModule, X } from 'lucide-angular';
     }
   `,
 })
-export class SlideOverDrawerComponent {
+export class SlideOverDrawerComponent implements OnDestroy {
   readonly open = input(false);
   readonly title = input.required<string>();
   readonly subtitle = input<string | null>(null);
@@ -56,6 +58,20 @@ export class SlideOverDrawerComponent {
   readonly closed = output<void>();
 
   protected readonly XIcon = X;
+
+  constructor() {
+    effect(() => {
+      if (typeof document !== 'undefined') {
+        document.body.style.overflow = this.open() ? 'hidden' : '';
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = '';
+    }
+  }
 
   protected widthClass(): string {
     return this.size() === 'lg' ? 'max-w-2xl' : 'max-w-lg';

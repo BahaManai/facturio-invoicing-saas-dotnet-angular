@@ -25,6 +25,7 @@ import {
 import { NotificationsService } from '../../core/services/notifications.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { formatMoney } from '../../core/utils/format.utils';
+import { getControlError, isControlInvalid } from '../../core/utils/form-validation.utils';
 import { SlideOverDrawerComponent } from '../../shared/components/slide-over-drawer.component';
 
 type SettingsTab = 'company' | 'team' | 'audit';
@@ -109,6 +110,7 @@ type SettingsTab = 'company' | 'team' | 'audit';
           <form
             [formGroup]="tenantForm"
             (ngSubmit)="onSaveTenant()"
+            novalidate
             class="lg:col-span-8 card-fintech rounded-2xl p-6 space-y-6"
           >
             <div>
@@ -121,8 +123,12 @@ type SettingsTab = 'company' | 'team' | 'audit';
                   <input
                     type="text"
                     formControlName="name"
+                    [class.border-rose-400]="isInvalid(tenantForm.controls.name)"
                     class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
                   />
+                  @if (controlError(tenantForm.controls.name); as err) {
+                    <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                  }
                 </div>
                 <div>
                   <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Raison sociale</label>
@@ -145,8 +151,12 @@ type SettingsTab = 'company' | 'team' | 'audit';
                   <input
                     type="email"
                     formControlName="email"
+                    [class.border-rose-400]="isInvalid(tenantForm.controls.email)"
                     class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
                   />
+                  @if (controlError(tenantForm.controls.email); as err) {
+                    <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                  }
                 </div>
                 <div>
                   <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Téléphone</label>
@@ -205,8 +215,12 @@ type SettingsTab = 'company' | 'team' | 'audit';
                     type="number"
                     step="0.5"
                     formControlName="defaultVatRate"
+                    [class.border-rose-400]="isInvalid(tenantForm.controls.defaultVatRate)"
                     class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none"
                   />
+                  @if (controlError(tenantForm.controls.defaultVatRate); as err) {
+                    <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                  }
                 </div>
                 <div>
                   <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Timbre fiscal</label>
@@ -214,32 +228,48 @@ type SettingsTab = 'company' | 'team' | 'audit';
                     type="number"
                     step="0.001"
                     formControlName="stampDutyAmount"
+                    [class.border-rose-400]="isInvalid(tenantForm.controls.stampDutyAmount)"
                     class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none"
                   />
+                  @if (controlError(tenantForm.controls.stampDutyAmount); as err) {
+                    <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                  }
                 </div>
                 <div>
                   <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Préfixe Devis *</label>
                   <input
                     type="text"
                     formControlName="quotePrefix"
+                    [class.border-rose-400]="isInvalid(tenantForm.controls.quotePrefix)"
                     class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm font-mono focus:bg-white focus:border-indigo-500 focus:outline-none"
                   />
+                  @if (controlError(tenantForm.controls.quotePrefix); as err) {
+                    <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                  }
                 </div>
                 <div>
                   <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Préfixe Factures *</label>
                   <input
                     type="text"
                     formControlName="invoicePrefix"
+                    [class.border-rose-400]="isInvalid(tenantForm.controls.invoicePrefix)"
                     class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm font-mono focus:bg-white focus:border-indigo-500 focus:outline-none"
                   />
+                  @if (controlError(tenantForm.controls.invoicePrefix); as err) {
+                    <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                  }
                 </div>
                 <div>
                   <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Échéance (j) *</label>
                   <input
                     type="number"
                     formControlName="defaultPaymentTermsDays"
+                    [class.border-rose-400]="isInvalid(tenantForm.controls.defaultPaymentTermsDays)"
                     class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none"
                   />
+                  @if (controlError(tenantForm.controls.defaultPaymentTermsDays); as err) {
+                    <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                  }
                 </div>
               </div>
             </div>
@@ -273,7 +303,7 @@ type SettingsTab = 'company' | 'team' | 'audit';
               <div class="flex justify-end pt-2">
                 <button
                   type="submit"
-                  [disabled]="tenantForm.invalid || savingTenant()"
+                  [disabled]="savingTenant()"
                   class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
                 >
                   <lucide-icon [img]="SaveIcon" class="w-4 h-4" />
@@ -376,23 +406,31 @@ type SettingsTab = 'company' | 'team' | 'audit';
             subtitle="Créez un compte utilisateur rattaché à votre entreprise."
             (closed)="showCreateUser.set(false)"
           >
-            <form [formGroup]="userForm" (ngSubmit)="onCreateUser()" class="space-y-4">
+            <form [formGroup]="userForm" (ngSubmit)="onCreateUser()" novalidate class="space-y-4">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Prénom *</label>
                   <input
                     type="text"
                     formControlName="firstName"
+                    [class.border-rose-400]="isInvalid(userForm.controls.firstName)"
                     class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
                   />
+                  @if (controlError(userForm.controls.firstName); as err) {
+                    <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                  }
                 </div>
                 <div>
                   <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Nom *</label>
                   <input
                     type="text"
                     formControlName="lastName"
+                    [class.border-rose-400]="isInvalid(userForm.controls.lastName)"
                     class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
                   />
+                  @if (controlError(userForm.controls.lastName); as err) {
+                    <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                  }
                 </div>
               </div>
 
@@ -413,8 +451,12 @@ type SettingsTab = 'company' | 'team' | 'audit';
                   type="email"
                   formControlName="email"
                   placeholder="collaborateur@entreprise.tn"
+                  [class.border-rose-400]="isInvalid(userForm.controls.email)"
                   class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
                 />
+                @if (controlError(userForm.controls.email); as err) {
+                  <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                }
               </div>
 
               <div>
@@ -425,8 +467,12 @@ type SettingsTab = 'company' | 'team' | 'audit';
                   type="password"
                   formControlName="password"
                   placeholder="8+ car., majuscule, minuscule, chiffre"
+                  [class.border-rose-400]="isInvalid(userForm.controls.password)"
                   class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none"
                 />
+                @if (controlError(userForm.controls.password, 'Requis : 8+ car., 1 majuscule, 1 minuscule, 1 chiffre.'); as err) {
+                  <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                }
               </div>
 
               <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
@@ -439,7 +485,7 @@ type SettingsTab = 'company' | 'team' | 'audit';
                 </button>
                 <button
                   type="submit"
-                  [disabled]="userForm.invalid || savingUser()"
+                  [disabled]="savingUser()"
                   class="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
                 >
                   {{ savingUser() ? 'Création...' : 'Créer le compte' }}
@@ -628,6 +674,8 @@ export class SettingsPageComponent implements OnInit {
   protected readonly auditTotalCount = signal(0);
   protected readonly loadingAudit = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly isInvalid = isControlInvalid;
+  protected readonly controlError = getControlError;
 
   protected readonly tenantForm = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(150)]],
@@ -752,7 +800,11 @@ export class SettingsPageComponent implements OnInit {
   }
 
   protected onSaveTenant(): void {
-    if (this.tenantForm.invalid || this.savingTenant() || !this.authService.isAdmin()) return;
+    if (this.tenantForm.invalid) {
+      this.tenantForm.markAllAsTouched();
+      return;
+    }
+    if (this.savingTenant() || !this.authService.isAdmin()) return;
 
     this.savingTenant.set(true);
     this.errorMessage.set(null);
@@ -801,7 +853,11 @@ export class SettingsPageComponent implements OnInit {
   }
 
   protected onCreateUser(): void {
-    if (this.userForm.invalid || this.savingUser()) return;
+    if (this.userForm.invalid) {
+      this.userForm.markAllAsTouched();
+      return;
+    }
+    if (this.savingUser()) return;
     this.savingUser.set(true);
     this.errorMessage.set(null);
 

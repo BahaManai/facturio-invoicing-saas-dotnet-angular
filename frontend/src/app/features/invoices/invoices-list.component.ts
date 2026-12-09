@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -8,13 +9,16 @@ import {
   ChevronRight,
   Download,
   Eye,
+  Loader2,
   Lock,
   LucideAngularModule,
   Pencil,
   Plus,
   Receipt,
   Search,
+  X,
 } from 'lucide-angular';
+import { EMPTY, Subject, catchError, debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs';
 import {
   InvoiceStatus,
   InvoiceSummary,
@@ -89,30 +93,40 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
             </label>
           </div>
 
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="relative flex-1 min-w-[220px] max-w-md">
               <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
                 <lucide-icon [img]="SearchIcon" class="w-4 h-4" />
               </div>
               <input
                 type="text"
-                [(ngModel)]="searchTerm"
-                (keyup.enter)="onFilterChange()"
-                placeholder="Rechercher par numéro (FAC-...) ou client..."
-                class="block w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
+                [ngModel]="searchTerm()"
+                (ngModelChange)="onSearchInput($event)"
+                placeholder="Rechercher une facture (FAC-...) ou un client..."
+                class="block w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-10 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
               />
+              <div class="absolute inset-y-0 right-0 flex items-center pr-2.5">
+                @if (searching()) {
+                  <lucide-icon [img]="Loader2Icon" class="w-4 h-4 text-indigo-500 animate-spin" />
+                } @else if (searchTerm()) {
+                  <button
+                    type="button"
+                    (click)="clearSearch()"
+                    aria-label="Effacer la recherche"
+                    class="rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-600 cursor-pointer"
+                  >
+                    <lucide-icon [img]="XIcon" class="w-3.5 h-3.5" />
+                  </button>
+                }
+              </div>
             </div>
-            <button
-              type="button"
-              (click)="onFilterChange()"
-              class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              Rechercher
-            </button>
+            <span class="text-xs text-slate-400 money">
+              {{ totalCount() }} résultat{{ totalCount() > 1 ? 's' : '' }}
+            </span>
           </div>
         </div>
 
-        @if (loading()) {
+        @if (initialLoading()) {
           <div class="p-6 space-y-3">
             @for (row of [1, 2, 3, 4]; track row) {
               <div class="flex items-center justify-between gap-4">
@@ -279,9 +293,12 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
 export class InvoicesListComponent implements OnInit {
   private readonly invoicesService = inject(InvoicesService);
   private readonly notifications = inject(NotificationsService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly PlusIcon = Plus;
   protected readonly SearchIcon = Search;
+  protected readonly Loader2Icon = Loader2;
+  protected readonly XIcon = X;
   protected readonly ReceiptIcon = Receipt;
   protected readonly EyeIcon = Eye;
   protected readonly PencilIcon = Pencil;
@@ -306,58 +323,94 @@ export class InvoicesListComponent implements OnInit {
   protected readonly page = signal(1);
   protected readonly totalPages = signal(1);
   protected readonly selectedStatus = signal<InvoiceStatus | ''>('');
-  protected readonly loading = signal(false);
+  protected readonly initialLoading = signal(true);
+  protected readonly searching = signal(false);
   protected readonly downloadingId = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly searchTerm = signal('');
 
-  protected searchTerm = '';
   protected overdueOnly = false;
 
+  private readonly searchInput$ = new Subject<string>();
+  private readonly loadTrigger$ = new Subject<void>();
+
+  constructor() {
+    this.searchInput$
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.page.set(1);
+        this.loadTrigger$.next();
+      });
+
+    this.loadTrigger$
+      .pipe(
+        tap(() => {
+          this.searching.set(true);
+          this.errorMessage.set(null);
+        }),
+        switchMap(() =>
+          this.invoicesService
+            .getAll({
+              status: this.selectedStatus(),
+              overdueOnly: this.overdueOnly,
+              search: this.searchTerm(),
+              page: this.page(),
+              pageSize: 20,
+            })
+            .pipe(
+              catchError((err) => {
+                this.searching.set(false);
+                this.initialLoading.set(false);
+                this.errorMessage.set(extractApiErrorMessage(err));
+                return EMPTY;
+              }),
+            ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((res) => {
+        this.invoices.set(res.items);
+        this.totalCount.set(res.totalCount);
+        this.totalPages.set(Math.max(1, res.totalPages));
+        this.searching.set(false);
+        this.initialLoading.set(false);
+      });
+  }
+
   ngOnInit(): void {
-    this.loadInvoices();
+    this.loadTrigger$.next();
   }
 
   protected selectStatus(status: InvoiceStatus | ''): void {
     this.selectedStatus.set(status);
     this.page.set(1);
-    this.loadInvoices();
+    this.loadTrigger$.next();
+  }
+
+  protected onSearchInput(value: string): void {
+    this.searchTerm.set(value);
+    this.searchInput$.next(value.trim());
+  }
+
+  protected clearSearch(): void {
+    this.searchTerm.set('');
+    this.page.set(1);
+    this.loadTrigger$.next();
   }
 
   protected onFilterChange(): void {
     this.page.set(1);
-    this.loadInvoices();
+    this.loadTrigger$.next();
   }
 
   protected goToPage(target: number): void {
     if (target < 1 || target > this.totalPages()) return;
     this.page.set(target);
-    this.loadInvoices();
-  }
-
-  protected loadInvoices(): void {
-    this.loading.set(true);
-    this.errorMessage.set(null);
-
-    this.invoicesService
-      .getAll({
-        status: this.selectedStatus(),
-        overdueOnly: this.overdueOnly,
-        search: this.searchTerm,
-        page: this.page(),
-        pageSize: 20,
-      })
-      .subscribe({
-        next: (res) => {
-          this.invoices.set(res.items);
-          this.totalCount.set(res.totalCount);
-          this.totalPages.set(Math.max(1, res.totalPages));
-          this.loading.set(false);
-        },
-        error: (err) => {
-          this.loading.set(false);
-          this.errorMessage.set(extractApiErrorMessage(err));
-        },
-      });
+    this.loadTrigger$.next();
   }
 
   protected onDownloadPdf(inv: InvoiceSummary): void {

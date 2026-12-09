@@ -27,6 +27,7 @@ import {
   extractApiErrorMessage,
 } from '../../core/models/api.models';
 import { InvoicesService } from '../../core/services/invoices.service';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { NotificationsService } from '../../core/services/notifications.service';
 import { todayIsoDate } from '../../core/utils/document-calculations.utils';
 import { downloadBlob, formatMoney } from '../../core/utils/format.utils';
@@ -195,32 +196,15 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
               }
 
               @if (canCancel(inv)) {
-                @if (confirmCancel()) {
-                  <button
-                    type="button"
-                    (click)="onCancel()"
-                    [disabled]="busy()"
-                    class="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer"
-                  >
-                    Confirmer annulation
-                  </button>
-                  <button
-                    type="button"
-                    (click)="confirmCancel.set(false)"
-                    class="rounded-xl px-2.5 py-2 text-xs text-slate-500 hover:bg-slate-100 cursor-pointer"
-                  >
-                    Non
-                  </button>
-                } @else {
-                  <button
-                    type="button"
-                    (click)="confirmCancel.set(true)"
-                    class="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
-                  >
-                    <lucide-icon [img]="BanIcon" class="w-3.5 h-3.5" />
-                    <span>Annuler</span>
-                  </button>
-                }
+                <button
+                  type="button"
+                  (click)="onCancel()"
+                  [disabled]="busy()"
+                  class="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50 cursor-pointer"
+                >
+                  <lucide-icon [img]="BanIcon" class="w-3.5 h-3.5" />
+                  <span>Annuler</span>
+                </button>
               }
             </div>
           </div>
@@ -324,8 +308,12 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
                       name="payAmount"
                       [(ngModel)]="paymentAmount"
                       required
+                      [class.border-rose-400]="paymentAmountError(inv)"
                       class="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm money focus:border-emerald-500 focus:outline-none"
                     />
+                    @if (paymentAmountError(inv); as err) {
+                      <p class="mt-1 text-[11px] font-medium text-rose-600">{{ err }}</p>
+                    }
                   </div>
 
                   <div>
@@ -511,6 +499,7 @@ export class InvoiceDetailComponent implements OnInit {
   protected readonly authService = inject(AuthService);
   private readonly invoicesService = inject(InvoicesService);
   private readonly notifications = inject(NotificationsService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected readonly ArrowLeftIcon = ArrowLeft;
   protected readonly DownloadIcon = Download;
@@ -533,7 +522,6 @@ export class InvoiceDetailComponent implements OnInit {
   protected readonly busy = signal(false);
   protected readonly copiedLink = signal(false);
   protected readonly showPaymentForm = signal(false);
-  protected readonly confirmCancel = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
   protected paymentAmount = 0;
@@ -717,16 +705,35 @@ export class InvoiceDetailComponent implements OnInit {
     });
   }
 
-  protected onCancel(): void {
+  protected paymentAmountError(inv: InvoiceDetail): string | null {
+    const val = Number(this.paymentAmount);
+    if (!(val > 0)) return 'Le montant doit être supérieur à 0.';
+    if (val > inv.remainingAmount) {
+      return `Ne peut pas dépasser le reste dû (${this.formatAmount(inv.remainingAmount, inv.currency)}).`;
+    }
+    return null;
+  }
+
+  protected async onCancel(): Promise<void> {
     const inv = this.invoice();
     if (!inv) return;
+
+    const confirmed = await this.confirmDialog.confirm({
+      title: `Annuler la facture ${inv.invoiceNumber} ?`,
+      message:
+        'Cette action est irréversible : la facture passera définitivement au statut Annulée et ne pourra plus recevoir de paiement.',
+      confirmLabel: 'Annuler la facture',
+      variant: 'danger',
+    });
+
+    if (!confirmed) return;
+
     this.busy.set(true);
     this.errorMessage.set(null);
 
     this.invoicesService.cancel(inv.id).subscribe({
       next: (updated) => {
         this.invoice.set(updated);
-        this.confirmCancel.set(false);
         this.busy.set(false);
         this.notifications.notifyLocal(
           'Facture annulée',
@@ -735,7 +742,6 @@ export class InvoiceDetailComponent implements OnInit {
       },
       error: (err) => {
         this.busy.set(false);
-        this.confirmCancel.set(false);
         this.errorMessage.set(extractApiErrorMessage(err));
       },
     });

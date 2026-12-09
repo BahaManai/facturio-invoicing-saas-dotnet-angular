@@ -12,6 +12,7 @@ import {
 } from 'lucide-angular';
 import { AuthService } from '../../../core/auth/auth.service';
 import { extractApiErrorMessage } from '../../../core/models/api.models';
+import { getControlError, isControlInvalid } from '../../../core/utils/form-validation.utils';
 import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.component';
 
 @Component({
@@ -88,7 +89,7 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
               </div>
             }
 
-            <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-6">
+            <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="space-y-6">
               <!-- Company Section -->
               <div class="space-y-4">
                 <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -105,8 +106,12 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
                       type="text"
                       formControlName="companyName"
                       placeholder="Ex. Atlas Digital SARL"
+                      [class.border-rose-400]="isInvalid(form.controls.companyName)"
                       class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
                     />
+                    @if (controlError(form.controls.companyName); as err) {
+                      <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                    }
                   </div>
 
                   <div>
@@ -131,8 +136,12 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
                       type="number"
                       step="0.5"
                       formControlName="defaultVatRate"
+                      [class.border-rose-400]="isInvalid(form.controls.defaultVatRate)"
                       class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 money focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
                     />
+                    @if (controlError(form.controls.defaultVatRate); as err) {
+                      <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                    }
                   </div>
 
                   <div class="sm:col-span-2">
@@ -162,16 +171,24 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
                     <input
                       type="text"
                       formControlName="firstName"
+                      [class.border-rose-400]="isInvalid(form.controls.firstName)"
                       class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
                     />
+                    @if (controlError(form.controls.firstName); as err) {
+                      <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                    }
                   </div>
                   <div>
                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Nom *</label>
                     <input
                       type="text"
                       formControlName="lastName"
+                      [class.border-rose-400]="isInvalid(form.controls.lastName)"
                       class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
                     />
+                    @if (controlError(form.controls.lastName); as err) {
+                      <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                    }
                   </div>
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
@@ -181,8 +198,12 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
                       type="email"
                       formControlName="email"
                       placeholder="admin@entreprise.tn"
+                      [class.border-rose-400]="isInvalid(form.controls.email)"
                       class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
                     />
+                    @if (controlError(form.controls.email); as err) {
+                      <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                    }
                   </div>
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
@@ -192,8 +213,12 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
                       type="password"
                       formControlName="password"
                       placeholder="Ex. Facturio2026"
+                      [class.border-rose-400]="isInvalid(form.controls.password)"
                       class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
                     />
+                    @if (controlError(form.controls.password, 'Le mot de passe doit respecter les 4 critères ci-dessous.'); as err) {
+                      <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                    }
                     <div class="mt-2.5 flex flex-wrap gap-1.5 text-xs">
                       <span
                         [class]="hasMinLength() ? 'text-emerald-700 bg-emerald-50 ring-emerald-200' : 'text-slate-500 bg-slate-100 ring-slate-200'"
@@ -238,7 +263,7 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
 
               <button
                 type="submit"
-                [disabled]="form.invalid || loading()"
+                [disabled]="loading()"
                 class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
               >
                 @if (loading()) {
@@ -276,6 +301,8 @@ export class RegisterComponent {
 
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly isInvalid = isControlInvalid;
+  protected readonly controlError = getControlError;
 
   protected readonly form = this.fb.nonNullable.group({
     companyName: ['', [Validators.required, Validators.maxLength(150)]],
@@ -312,7 +339,11 @@ export class RegisterComponent {
   }
 
   protected onSubmit(): void {
-    if (this.form.invalid || this.loading()) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    if (this.loading()) return;
 
     this.loading.set(true);
     this.errorMessage.set(null);

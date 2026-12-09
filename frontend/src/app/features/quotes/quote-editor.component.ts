@@ -119,8 +119,12 @@ import { formatMoney } from '../../core/utils/format.utils';
                     [ngModel]="validUntil()"
                     (ngModelChange)="validUntil.set($event)"
                     required
+                    [class.border-rose-400]="dateOrderError()"
                     class="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm money focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
                   />
+                  @if (dateOrderError(); as err) {
+                    <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                  }
                 </div>
 
                 <div>
@@ -286,6 +290,10 @@ import { formatMoney } from '../../core/utils/format.utils';
                         </p>
                       </div>
                     </div>
+
+                    @if (attemptedSubmit() && lineValidationError(line); as lineErr) {
+                      <p class="text-xs font-medium text-rose-600">{{ lineErr }}</p>
+                    }
                   </div>
                 }
               </div>
@@ -364,9 +372,14 @@ import { formatMoney } from '../../core/utils/format.utils';
                 </div>
 
                 <div class="pt-4 space-y-2">
+                  @if (attemptedSubmit() && !canSubmit()) {
+                    <p class="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 ring-1 ring-rose-200">
+                      Veuillez corriger les champs en rouge avant d'enregistrer.
+                    </p>
+                  }
                   <button
                     type="submit"
-                    [disabled]="!canSubmit() || saving()"
+                    [disabled]="saving()"
                     class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
                   >
                     <lucide-icon [img]="SaveIcon" class="w-4 h-4" />
@@ -419,17 +432,39 @@ export class QuoteEditorComponent implements OnInit {
   protected readonly notes = signal('');
   protected readonly termsAndConditions = signal('');
   protected readonly lines = signal<EditableDocumentLine[]>([this.createEmptyLine()]);
+  protected readonly attemptedSubmit = signal(false);
 
   protected readonly totals = computed(() =>
     computeDocumentTotals(this.lines(), 0, this.currency()),
   );
 
+  protected readonly dateOrderError = computed(() => {
+    if (this.issueDate() && this.validUntil() && this.validUntil() < this.issueDate()) {
+      return 'La date de validité doit être postérieure ou égale à la date d’émission.';
+    }
+    return null;
+  });
+
   protected readonly canSubmit = computed(
     () =>
       Boolean(this.clientId()) &&
+      !this.dateOrderError() &&
       this.lines().length > 0 &&
-      this.lines().every((l) => l.description.trim().length > 0 && l.quantity > 0 && l.unitPrice >= 0),
+      this.lines().every((l) => !this.lineValidationError(l)),
   );
+
+  protected lineValidationError(line: EditableDocumentLine): string | null {
+    if (!line.description.trim()) return 'La désignation de cette ligne est obligatoire.';
+    if (!(Number(line.quantity) > 0)) return 'La quantité doit être strictement supérieure à 0.';
+    if (Number(line.unitPrice) < 0) return 'Le prix unitaire HT ne peut pas être négatif.';
+    if (Number(line.discountRate) < 0 || Number(line.discountRate) > 100) {
+      return 'La remise doit être comprise entre 0 % et 100 %.';
+    }
+    if (Number(line.vatRate) < 0 || Number(line.vatRate) > 100) {
+      return 'La TVA doit être comprise entre 0 % et 100 %.';
+    }
+    return null;
+  }
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
@@ -544,6 +579,7 @@ export class QuoteEditorComponent implements OnInit {
   }
 
   protected onSave(): void {
+    this.attemptedSubmit.set(true);
     if (!this.canSubmit() || this.saving()) return;
 
     this.saving.set(true);

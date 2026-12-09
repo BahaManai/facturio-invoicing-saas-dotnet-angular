@@ -15,6 +15,7 @@ import {
 } from 'lucide-angular';
 import { AuthService } from '../../../core/auth/auth.service';
 import { extractApiErrorMessage } from '../../../core/models/api.models';
+import { getControlError, isControlInvalid } from '../../../core/utils/form-validation.utils';
 import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.component';
 
 @Component({
@@ -118,7 +119,7 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
               </div>
             }
 
-            <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+            <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="space-y-4">
               <div>
                 <label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">
                   E-mail professionnel
@@ -133,9 +134,13 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
                     formControlName="email"
                     autocomplete="email"
                     placeholder="vous@entreprise.tn"
+                    [class.border-rose-400]="isInvalid(form.controls.email)"
                     class="block w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
                   />
                 </div>
+                @if (controlError(form.controls.email); as err) {
+                  <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                }
               </div>
 
               <div>
@@ -152,14 +157,18 @@ import { FacturioLogoComponent } from '../../../shared/components/facturio-logo.
                     formControlName="password"
                     autocomplete="current-password"
                     placeholder="••••••••"
+                    [class.border-rose-400]="isInvalid(form.controls.password)"
                     class="block w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/12 transition-all"
                   />
                 </div>
+                @if (controlError(form.controls.password); as err) {
+                  <p class="mt-1 text-xs font-medium text-rose-600">{{ err }}</p>
+                }
               </div>
 
               <button
                 type="submit"
-                [disabled]="form.invalid || loading()"
+                [disabled]="loading()"
                 class="w-full mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
               >
                 @if (loading()) {
@@ -247,6 +256,8 @@ export class LoginComponent {
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly selectedDemo = signal<string | null>(null);
+  protected readonly isInvalid = isControlInvalid;
+  protected readonly controlError = getControlError;
 
   protected readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -263,7 +274,11 @@ export class LoginComponent {
   }
 
   protected onSubmit(): void {
-    if (this.form.invalid || this.loading()) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    if (this.loading()) return;
 
     this.loading.set(true);
     this.errorMessage.set(null);
