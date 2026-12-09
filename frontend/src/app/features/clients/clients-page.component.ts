@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  FileText,
   Loader2,
   LucideAngularModule,
   Mail,
@@ -383,6 +384,19 @@ const AVATAR_PALETTE = [
                     <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1">
                       <button
                         type="button"
+                        (click)="onDownloadStatement(client)"
+                        [disabled]="downloadingStatementId() === client.id"
+                        title="Télécharger le relevé de compte PDF"
+                        class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition-colors cursor-pointer"
+                      >
+                        <lucide-icon
+                          [img]="downloadingStatementId() === client.id ? Loader2Icon : FileTextIcon"
+                          [class]="downloadingStatementId() === client.id ? 'w-3.5 h-3.5 animate-spin' : 'w-3.5 h-3.5'"
+                        />
+                        <span>Relevé PDF</span>
+                      </button>
+                      <button
+                        type="button"
                         (click)="openEditForm(client)"
                         class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
                       >
@@ -448,6 +462,7 @@ export class ClientsPageComponent implements OnInit {
 
   protected readonly PlusIcon = Plus;
   protected readonly DownloadIcon = Download;
+  protected readonly FileTextIcon = FileText;
   protected readonly SearchIcon = Search;
   protected readonly Loader2Icon = Loader2;
   protected readonly XIcon = X;
@@ -469,6 +484,7 @@ export class ClientsPageComponent implements OnInit {
   protected readonly searching = signal(false);
   protected readonly saving = signal(false);
   protected readonly exportingCsv = signal(false);
+  protected readonly downloadingStatementId = signal<string | null>(null);
   protected readonly showForm = signal(false);
   protected readonly editingClientId = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
@@ -570,6 +586,30 @@ export class ClientsPageComponent implements OnInit {
     if (target < 1 || target > this.totalPages()) return;
     this.page.set(target);
     this.loadTrigger$.next();
+  }
+
+  protected onDownloadStatement(client: Client): void {
+    if (this.downloadingStatementId()) return;
+    this.downloadingStatementId.set(client.id);
+    this.accountingService.downloadClientStatementPdf(client.id).subscribe({
+      next: (blob) => {
+        const stamp = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+        const safeName = client.companyName
+          .trim()
+          .replace(/[^a-zA-Z0-9\u00C0-\u024F]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'Client';
+        downloadBlob(blob, `Releve-${safeName}-${stamp}.pdf`);
+        this.downloadingStatementId.set(null);
+        this.notifications.notifyLocal(
+          'Relevé PDF téléchargé',
+          `Relevé de compte généré pour ${client.companyName}.`,
+        );
+      },
+      error: (err) => {
+        this.downloadingStatementId.set(null);
+        this.notifications.notifyLocal('Erreur Relevé PDF', extractApiErrorMessage(err), 'Error');
+      },
+    });
   }
 
   protected onExportCsv(): void {

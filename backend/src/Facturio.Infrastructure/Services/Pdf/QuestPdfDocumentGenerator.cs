@@ -109,6 +109,27 @@ public sealed class QuestPdfDocumentGenerator(ITenantLogoStorage? logoStorage = 
         return BuildPdf(model);
     }
 
+    public byte[] GenerateClientStatementPdf(ClientStatementModel statement)
+    {
+        var tenantLogo = LoadTenantLogo(statement.Tenant);
+        var document = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A4);
+                page.Margin(1.5f, Unit.Centimetre);
+                page.PageColor(Colors.White);
+                page.DefaultTextStyle(x => x.FontSize(9.5f).FontColor(PrimaryColor));
+
+                page.Header().Element(c => ComposeStatementHeader(c, statement, tenantLogo));
+                page.Content().PaddingVertical(16).Element(c => ComposeStatementContent(c, statement));
+                page.Footer().Element(c => ComposeStatementFooter(c, statement.Tenant));
+            });
+        });
+
+        return document.GeneratePdf();
+    }
+
     private Image? LoadTenantLogo(Tenant tenant)
     {
         if (logoStorage is null || string.IsNullOrWhiteSpace(tenant.LogoStorageKey))
@@ -393,15 +414,20 @@ public sealed class QuestPdfDocumentGenerator(ITenantLogoStorage? logoStorage = 
 
     private static void ComposeFooter(IContainer container, PrintableDocument doc)
     {
+        ComposeStatementFooter(container, doc.Tenant);
+    }
+
+    private static void ComposeStatementFooter(IContainer container, Tenant tenant)
+    {
         container.Column(col =>
         {
             col.Item().LineHorizontal(0.5f).LineColor(BorderColor);
             col.Item().PaddingTop(6).Row(row =>
             {
                 row.RelativeItem().Text(
-                    string.IsNullOrWhiteSpace(doc.Tenant.LegalFooterNote)
-                        ? $"{doc.Tenant.Name} — Document généré par Facturio"
-                        : doc.Tenant.LegalFooterNote)
+                    string.IsNullOrWhiteSpace(tenant.LegalFooterNote)
+                        ? $"{tenant.Name} — Document généré par Facturio"
+                        : tenant.LegalFooterNote)
                     .FontSize(7.5f).FontColor(MutedColor);
 
                 row.ConstantItem(80).AlignRight().Text(text =>
@@ -415,6 +441,243 @@ public sealed class QuestPdfDocumentGenerator(ITenantLogoStorage? logoStorage = 
             });
         });
     }
+
+    private static void ComposeStatementHeader(IContainer container, ClientStatementModel statement, Image? tenantLogo)
+    {
+        var periodText = statement.FromDate.HasValue && statement.ToDate.HasValue
+            ? $"Du {statement.FromDate.Value.ToString("dd/MM/yyyy", FrenchCulture)} au {statement.ToDate.Value.ToString("dd/MM/yyyy", FrenchCulture)}"
+            : statement.FromDate.HasValue
+                ? $"À partir du {statement.FromDate.Value.ToString("dd/MM/yyyy", FrenchCulture)}"
+                : statement.ToDate.HasValue
+                    ? $"Jusqu'au {statement.ToDate.Value.ToString("dd/MM/yyyy", FrenchCulture)}"
+                    : "Historique complet";
+
+        var isSettled = statement.TotalRemaining <= 0m;
+
+        container.Column(col =>
+        {
+            col.Item().Row(row =>
+            {
+                row.RelativeItem().Column(left =>
+                {
+                    if (tenantLogo is not null)
+                    {
+                        left.Item()
+                            .PaddingBottom(6)
+                            .MaxHeight(38)
+                            .MaxWidth(150)
+                            .Image(tenantLogo)
+                            .FitArea();
+                    }
+
+                    left.Item().Text(statement.Tenant.LegalName ?? statement.Tenant.Name)
+                        .FontSize(16).SemiBold().FontColor(AccentColor);
+
+                    if (!string.IsNullOrWhiteSpace(statement.Tenant.TaxId))
+                        left.Item().Text($"Matricule fiscal : {statement.Tenant.TaxId}").FontSize(8.5f).FontColor(MutedColor);
+
+                    var addressLine = JoinNonEmpty(", ", statement.Tenant.Address, statement.Tenant.City, statement.Tenant.Country);
+                    if (!string.IsNullOrWhiteSpace(addressLine))
+                        left.Item().Text(addressLine).FontSize(8.5f).FontColor(MutedColor);
+
+                    var contactLine = JoinNonEmpty(" · ", statement.Tenant.Email, statement.Tenant.Phone);
+                    if (!string.IsNullOrWhiteSpace(contactLine))
+                        left.Item().Text(contactLine).FontSize(8.5f).FontColor(MutedColor);
+                });
+
+                row.ConstantItem(220).AlignRight().Column(right =>
+                {
+                    right.Item().AlignRight().Text("RELEVÉ DE COMPTE")
+                        .FontSize(17).Bold().FontColor(PrimaryColor);
+
+                    right.Item().AlignRight().Text(periodText)
+                        .FontSize(9.5f).SemiBold().FontColor(AccentColor);
+
+                    right.Item().PaddingTop(4).AlignRight()
+                        .Background(isSettled ? "#059669" : "#DC2626")
+                        .PaddingVertical(2).PaddingHorizontal(8)
+                        .Text(isSettled ? "COMPTE SOLDÉ" : "SOLDE À RÉGLER")
+                        .FontSize(8).SemiBold().FontColor(Colors.White);
+
+                    right.Item().PaddingTop(6).AlignRight()
+                        .Text($"Édité le : {statement.GeneratedOn.ToString("dd/MM/yyyy", FrenchCulture)}")
+                        .FontSize(8.5f).FontColor(MutedColor);
+                });
+            });
+
+            col.Item().PaddingTop(12).LineHorizontal(1).LineColor(BorderColor);
+        });
+    }
+
+    private static void ComposeStatementContent(IContainer container, ClientStatementModel statement)
+    {
+        container.Column(col =>
+        {
+            col.Spacing(14);
+
+            // Client details box
+            col.Item().Background(SurfaceColor).Border(1).BorderColor(BorderColor).Padding(12).Column(clientCol =>
+            {
+                clientCol.Item().Text("COMPTE CLIENT").FontSize(8).SemiBold().FontColor(MutedColor);
+                clientCol.Item().PaddingTop(3).Text(statement.Client.CompanyName).FontSize(11).SemiBold();
+
+                if (!string.IsNullOrWhiteSpace(statement.Client.ContactName))
+                    clientCol.Item().Text($"Interlocuteur : {statement.Client.ContactName}").FontSize(8.5f);
+
+                if (!string.IsNullOrWhiteSpace(statement.Client.TaxNumber))
+                    clientCol.Item().Text($"Matricule fiscal : {statement.Client.TaxNumber}").FontSize(8.5f).FontColor(MutedColor);
+
+                var addressLine = JoinNonEmpty(", ", statement.Client.Address, statement.Client.City, statement.Client.Country);
+                if (!string.IsNullOrWhiteSpace(addressLine))
+                    clientCol.Item().Text(addressLine).FontSize(8.5f).FontColor(MutedColor);
+
+                var contactLine = JoinNonEmpty(" · ", statement.Client.Email, statement.Client.Phone);
+                if (!string.IsNullOrWhiteSpace(contactLine))
+                    clientCol.Item().Text(contactLine).FontSize(8.5f).FontColor(MutedColor);
+            });
+
+            // 4 KPI Summary Tiles
+            col.Item().Row(row =>
+            {
+                row.Spacing(8);
+                AddStatementKpiTile(row, "TOTAL FACTURÉ", $"{FormatMoney(statement.TotalInvoiced, statement.Currency)} {statement.Currency}", PrimaryColor);
+                AddStatementKpiTile(row, "TOTAL ENCAISSÉ", $"{FormatMoney(statement.TotalPaid, statement.Currency)} {statement.Currency}", "#059669");
+                AddStatementKpiTile(row, "EN RETARD", $"{FormatMoney(statement.TotalOverdue, statement.Currency)} {statement.Currency}", statement.TotalOverdue > 0 ? "#DC2626" : MutedColor);
+                AddStatementKpiTile(row, "SOLDE RESTANT DÛ", $"{FormatMoney(statement.TotalRemaining, statement.Currency)} {statement.Currency}", statement.TotalRemaining > 0 ? AccentColor : "#059669");
+            });
+
+            // Invoices Table
+            col.Item().Text($"Factures comptabilisées ({statement.Invoices.Count})").FontSize(10).SemiBold().FontColor(PrimaryColor);
+
+            if (statement.Invoices.Count == 0)
+            {
+                col.Item().Background(SurfaceColor).Border(1).BorderColor(BorderColor).Padding(10)
+                    .Text("Aucune facture émise sur la période sélectionnée.").FontSize(8.5f).Italic().FontColor(MutedColor);
+            }
+            else
+            {
+                col.Item().Table(table =>
+                {
+                    table.ColumnsDefinition(columns =>
+                    {
+                        columns.RelativeColumn(2.2f);
+                        columns.ConstantColumn(62);
+                        columns.ConstantColumn(62);
+                        columns.ConstantColumn(74);
+                        columns.ConstantColumn(76);
+                        columns.ConstantColumn(74);
+                        columns.ConstantColumn(76);
+                    });
+
+                    table.Header(header =>
+                    {
+                        static IContainer HCell(IContainer c) =>
+                            c.Background(PrimaryColor).PaddingVertical(6).PaddingHorizontal(5);
+
+                        header.Cell().Element(HCell).Text("Facture").FontSize(8).SemiBold().FontColor(Colors.White);
+                        header.Cell().Element(HCell).Text("Émission").FontSize(8).SemiBold().FontColor(Colors.White);
+                        header.Cell().Element(HCell).Text("Échéance").FontSize(8).SemiBold().FontColor(Colors.White);
+                        header.Cell().Element(HCell).Text("Statut").FontSize(8).SemiBold().FontColor(Colors.White);
+                        header.Cell().Element(HCell).AlignRight().Text("Total TTC").FontSize(8).SemiBold().FontColor(Colors.White);
+                        header.Cell().Element(HCell).AlignRight().Text("Payé").FontSize(8).SemiBold().FontColor(Colors.White);
+                        header.Cell().Element(HCell).AlignRight().Text("Reste dû").FontSize(8).SemiBold().FontColor(Colors.White);
+                    });
+
+                    var idx = 0;
+                    foreach (var inv in statement.Invoices)
+                    {
+                        var bg = idx % 2 == 1 ? SurfaceColor : Colors.White.ToString();
+                        idx++;
+
+                        IContainer DCell(IContainer c) =>
+                            c.Background(bg).BorderBottom(0.5f).BorderColor(BorderColor).PaddingVertical(5.5f).PaddingHorizontal(5);
+
+                        table.Cell().Element(DCell).Text(inv.InvoiceNumber).FontSize(8.5f).SemiBold();
+                        table.Cell().Element(DCell).Text(inv.IssueDate.ToString("dd/MM/yyyy", FrenchCulture)).FontSize(8).FontColor(MutedColor);
+                        table.Cell().Element(DCell).Text(inv.DueDate.ToString("dd/MM/yyyy", FrenchCulture)).FontSize(8)
+                            .FontColor(inv.Status == InvoiceStatus.Overdue ? "#DC2626" : MutedColor);
+                        table.Cell().Element(DCell).Text(FormatInvoiceStatus(inv.Status)).FontSize(7.5f).SemiBold()
+                            .FontColor(GetInvoiceStatusColor(inv.Status));
+                        table.Cell().Element(DCell).AlignRight().Text(FormatMoney(inv.TotalAmount, statement.Currency)).FontSize(8.5f);
+                        table.Cell().Element(DCell).AlignRight().Text(FormatMoney(inv.AmountPaid, statement.Currency)).FontSize(8.5f).FontColor("#059669");
+                        table.Cell().Element(DCell).AlignRight().Text(FormatMoney(inv.RemainingAmount, statement.Currency)).FontSize(8.5f).SemiBold()
+                            .FontColor(inv.RemainingAmount > 0 ? "#DC2626" : "#059669");
+                    }
+                });
+            }
+
+            // Payments History Table
+            if (statement.Payments.Count > 0)
+            {
+                col.Item().PaddingTop(4).Text($"Règlements enregistrés ({statement.Payments.Count})").FontSize(10).SemiBold().FontColor(PrimaryColor);
+
+                col.Item().Table(table =>
+                {
+                    table.ColumnsDefinition(columns =>
+                    {
+                        columns.ConstantColumn(66);
+                        columns.RelativeColumn(2);
+                        columns.ConstantColumn(95);
+                        columns.RelativeColumn(2);
+                        columns.ConstantColumn(90);
+                    });
+
+                    table.Header(header =>
+                    {
+                        static IContainer HCell(IContainer c) =>
+                            c.Background(SurfaceColor).BorderBottom(1).BorderColor(BorderColor).PaddingVertical(5).PaddingHorizontal(5);
+
+                        header.Cell().Element(HCell).Text("Date").FontSize(8).SemiBold().FontColor(MutedColor);
+                        header.Cell().Element(HCell).Text("Facture").FontSize(8).SemiBold().FontColor(MutedColor);
+                        header.Cell().Element(HCell).Text("Mode").FontSize(8).SemiBold().FontColor(MutedColor);
+                        header.Cell().Element(HCell).Text("Référence").FontSize(8).SemiBold().FontColor(MutedColor);
+                        header.Cell().Element(HCell).AlignRight().Text("Montant").FontSize(8).SemiBold().FontColor(MutedColor);
+                    });
+
+                    foreach (var p in statement.Payments)
+                    {
+                        IContainer DCell(IContainer c) =>
+                            c.BorderBottom(0.5f).BorderColor(BorderColor).PaddingVertical(5).PaddingHorizontal(5);
+
+                        table.Cell().Element(DCell).Text(p.PaymentDate.ToString("dd/MM/yyyy", FrenchCulture)).FontSize(8).FontColor(MutedColor);
+                        table.Cell().Element(DCell).Text(p.InvoiceNumber).FontSize(8.5f).SemiBold();
+                        table.Cell().Element(DCell).Text(FormatPaymentMethod(p.Method)).FontSize(8);
+                        table.Cell().Element(DCell).Text(string.IsNullOrWhiteSpace(p.Reference) ? "—" : p.Reference).FontSize(8).FontColor(MutedColor);
+                        table.Cell().Element(DCell).AlignRight().Text($"{FormatMoney(p.Amount, statement.Currency)} {statement.Currency}").FontSize(8.5f).SemiBold().FontColor("#059669");
+                    }
+                });
+            }
+
+            // Bank details for settlement
+            if (!string.IsNullOrWhiteSpace(statement.Tenant.BankDetails))
+            {
+                col.Item().PaddingTop(4).Background(SurfaceColor).Border(1).BorderColor(BorderColor).Padding(10).Column(bank =>
+                {
+                    bank.Item().Text("Coordonnées bancaires pour règlement (RIB / IBAN)").FontSize(8.5f).SemiBold().FontColor(PrimaryColor);
+                    bank.Item().PaddingTop(3).Text(statement.Tenant.BankDetails).FontSize(8.5f).FontColor(MutedColor);
+                });
+            }
+        });
+    }
+
+    private static void AddStatementKpiTile(RowDescriptor row, string label, string value, string valueColor)
+    {
+        row.RelativeItem().Background(SurfaceColor).Border(1).BorderColor(BorderColor).Padding(8).Column(c =>
+        {
+            c.Item().Text(label).FontSize(7).SemiBold().FontColor(MutedColor);
+            c.Item().PaddingTop(3).Text(value).FontSize(9.5f).Bold().FontColor(valueColor);
+        });
+    }
+
+    private static string FormatPaymentMethod(PaymentMethod method) => method switch
+    {
+        PaymentMethod.BankTransfer => "Virement bancaire",
+        PaymentMethod.Check => "Chèque",
+        PaymentMethod.Cash => "Espèces",
+        PaymentMethod.Card => "Carte bancaire",
+        PaymentMethod.Other => "Autre",
+        _ => method.ToString()
+    };
 
     private static string FormatMoney(decimal amount, string currency)
     {

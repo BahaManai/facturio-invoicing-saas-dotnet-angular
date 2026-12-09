@@ -5,6 +5,7 @@ using Facturio.Application.Features.Clients.Commands.UpdateClient;
 using Facturio.Application.Features.Clients.Dtos;
 using Facturio.Application.Features.Clients.Queries.GetClientById;
 using Facturio.Application.Features.Clients.Queries.GetClients;
+using Facturio.Application.Features.Clients.Queries.GetClientStatementPdf;
 using Facturio.Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -36,6 +37,21 @@ public sealed class ClientsController(ISender sender) : ControllerBase
     {
         var result = await sender.Send(new GetClientByIdQuery(id), cancellationToken);
         return Ok(result);
+    }
+
+    [HttpGet("{id:guid}/statement/pdf")]
+    [Produces("application/pdf")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DownloadStatementPdf(
+        Guid id,
+        [FromQuery] DateOnly? fromDate = null,
+        [FromQuery] DateOnly? toDate = null,
+        CancellationToken cancellationToken = default)
+    {
+        var pdf = await sender.Send(new GetClientStatementPdfQuery(id, fromDate, toDate), cancellationToken);
+        return File(pdf.Content, pdf.ContentType, pdf.FileName);
     }
 
     [HttpPost]

@@ -44,4 +44,18 @@ export class AccountingService {
       responseType: 'blob',
     });
   }
+
+  downloadClientStatementPdf(
+    clientId: string,
+    fromDate?: string,
+    toDate?: string,
+  ): Observable<Blob> {
+    let params = new HttpParams();
+    if (fromDate) params = params.set('fromDate', fromDate);
+    if (toDate) params = params.set('toDate', toDate);
+    return this.http.get(`/api/clients/${clientId}/statement/pdf`, {
+      params,
+      responseType: 'blob',
+    });
+  }
 }

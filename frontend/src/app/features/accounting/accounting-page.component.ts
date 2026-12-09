@@ -6,6 +6,7 @@ import {
   CreditCard,
   Download,
   FileSpreadsheet,
+  FileText,
   Landmark,
   Loader2,
   LucideAngularModule,
@@ -16,8 +17,9 @@ import {
   Users,
   Wallet,
 } from 'lucide-angular';
-import { VatSummary, extractApiErrorMessage } from '../../core/models/api.models';
+import { Client, VatSummary, extractApiErrorMessage } from '../../core/models/api.models';
 import { AccountingService } from '../../core/services/accounting.service';
+import { ClientsService } from '../../core/services/clients.service';
 import { NotificationsService } from '../../core/services/notifications.service';
 import { downloadBlob, formatMoney } from '../../core/utils/format.utils';
 import { AnimatedMoneyComponent } from '../../shared/components/animated-money.component';
@@ -351,11 +353,66 @@ type PeriodPreset = 'thisMonth' | 'lastMonth' | 'thisQuarter' | 'thisYear' | 'cu
           </div>
         </div>
       </div>
+
+      <!-- Client Account Statement PDF Card -->
+      <div class="card-fintech rounded-2xl p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="flex items-start gap-3.5">
+            <div class="h-10 w-10 rounded-xl bg-violet-50 text-violet-700 ring-1 ring-indigo-100 flex items-center justify-center shrink-0">
+              <lucide-icon [img]="FileTextIcon" class="w-5 h-5" />
+            </div>
+            <div>
+              <h2 class="font-display text-base font-bold text-slate-900">
+                Relevé de Compte Client PDF (QuestPDF)
+              </h2>
+              <p class="mt-0.5 text-xs text-slate-500">
+                Générez un relevé officiel avec votre logo, la synthèse des factures, l'historique des règlements et votre RIB.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <select
+              [(ngModel)]="selectedClientId"
+              aria-label="Sélectionner un client"
+              class="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none min-w-[220px]"
+            >
+              <option value="">Choisir un client...</option>
+              @for (client of clients(); track client.id) {
+                <option [value]="client.id">{{ client.companyName }}</option>
+              }
+            </select>
+
+            <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer whitespace-nowrap">
+              <input
+                type="checkbox"
+                [(ngModel)]="statementAllHistory"
+                class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span>Tout l'historique</span>
+            </label>
+
+            <button
+              type="button"
+              (click)="onDownloadClientStatement()"
+              [disabled]="!selectedClientId || downloadingStatement()"
+              class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer whitespace-nowrap"
+            >
+              <lucide-icon
+                [img]="downloadingStatement() ? Loader2Icon : DownloadIcon"
+                [class]="downloadingStatement() ? 'w-4 h-4 animate-spin' : 'w-4 h-4'"
+              />
+              <span>{{ downloadingStatement() ? 'Génération PDF...' : 'Télécharger le Relevé PDF' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   `,
 })
 export class AccountingPageComponent implements OnInit {
   private readonly accountingService = inject(AccountingService);
+  private readonly clientsService = inject(ClientsService);
   private readonly notifications = inject(NotificationsService);
 
   protected readonly RefreshCwIcon = RefreshCw;
@@ -370,6 +427,7 @@ export class AccountingPageComponent implements OnInit {
   protected readonly UsersIcon = Users;
   protected readonly DownloadIcon = Download;
   protected readonly FileSpreadsheetIcon = FileSpreadsheet;
+  protected readonly FileTextIcon = FileText;
   protected readonly Loader2Icon = Loader2;
 
   protected readonly presets: { id: PeriodPreset; label: string }[] = [
@@ -382,14 +440,21 @@ export class AccountingPageComponent implements OnInit {
   protected readonly activePreset = signal<PeriodPreset>('thisYear');
   protected readonly loading = signal(false);
   protected readonly exporting = signal<'invoices' | 'payments' | 'clients' | null>(null);
+  protected readonly downloadingStatement = signal(false);
+  protected readonly clients = signal<Client[]>([]);
   protected readonly summary = signal<VatSummary | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
 
   protected fromDate = '';
   protected toDate = '';
+  protected selectedClientId = '';
+  protected statementAllHistory = true;
 
   ngOnInit(): void {
     this.applyPreset('thisYear');
+    this.clientsService.getClients('', 1, 100).subscribe({
+      next: (res) => this.clients.set(res.items),
+    });
   }
 
   protected applyPreset(preset: PeriodPreset): void {
@@ -506,6 +571,37 @@ export class AccountingPageComponent implements OnInit {
       },
       error: (err) => {
         this.exporting.set(null);
+        this.errorMessage.set(extractApiErrorMessage(err));
+      },
+    });
+  }
+
+  protected onDownloadClientStatement(): void {
+    if (!this.selectedClientId || this.downloadingStatement()) return;
+
+    const client = this.clients().find((c) => c.id === this.selectedClientId);
+    this.downloadingStatement.set(true);
+    this.errorMessage.set(null);
+
+    const from = this.statementAllHistory ? undefined : this.fromDate || undefined;
+    const to = this.statementAllHistory ? undefined : this.toDate || undefined;
+
+    this.accountingService.downloadClientStatementPdf(this.selectedClientId, from, to).subscribe({
+      next: (blob) => {
+        const safeName =
+          (client?.companyName ?? 'Client')
+            .trim()
+            .replace(/[^a-zA-Z0-9\u00C0-\u024F]+/g, '-')
+            .replace(/^-+|-+$/g, '') || 'Client';
+        downloadBlob(blob, `Releve-${safeName}-${this.fileDateStamp()}.pdf`);
+        this.downloadingStatement.set(false);
+        this.notifications.notifyLocal(
+          'Relevé PDF téléchargé',
+          `Relevé de compte généré pour ${client?.companyName ?? 'le client'}.`,
+        );
+      },
+      error: (err) => {
+        this.downloadingStatement.set(false);
         this.errorMessage.set(extractApiErrorMessage(err));
       },
     });
