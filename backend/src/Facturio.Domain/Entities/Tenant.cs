@@ -21,6 +21,8 @@ public class Tenant : AuditableEntity
     public decimal StampDutyAmount { get; private set; }
     public string? BankDetails { get; private set; }
     public string? LegalFooterNote { get; private set; }
+    public string? LogoStorageKey { get; private set; }
+    public DateTimeOffset? LogoUpdatedAt { get; private set; }
     public bool IsActive { get; private set; } = true;
 
     private readonly List<User> _users = [];
@@ -111,6 +113,25 @@ public class Tenant : AuditableEntity
         StampDutyAmount = stampDutyAmount;
         BankDetails = bankDetails?.Trim();
         LegalFooterNote = legalFooterNote?.Trim();
+    }
+
+    public void SetLogo(string storageKey, DateTimeOffset utcNow)
+    {
+        if (string.IsNullOrWhiteSpace(storageKey))
+            throw new DomainException("La clé de stockage du logo est requise.");
+
+        var trimmed = storageKey.Trim();
+        if (trimmed.Length > 260)
+            throw new DomainException("La clé de stockage du logo ne doit pas dépasser 260 caractères.");
+
+        LogoStorageKey = trimmed;
+        LogoUpdatedAt = utcNow;
+    }
+
+    public void RemoveLogo()
+    {
+        LogoStorageKey = null;
+        LogoUpdatedAt = null;
     }
 
     private static void ValidateFiscalParameters(

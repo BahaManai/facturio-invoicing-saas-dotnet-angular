@@ -5,6 +5,7 @@ import {
   OnDestroy,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -130,12 +131,30 @@ interface NavGroup {
                 {{ authService.tenant()?.defaultCurrency ?? 'TND' }}
               </span>
             </div>
-            <p class="mt-1.5 font-display font-semibold text-sm text-white truncate">
-              {{ authService.tenant()?.name ?? '—' }}
-            </p>
-            <p class="mt-0.5 text-[11px] text-slate-400 money">
-              TVA défaut {{ authService.tenant()?.defaultVatRate ?? 19 }}%
-            </p>
+            <div class="mt-2.5 flex items-center gap-2.5">
+              @if (authService.tenant()?.logoUrl && !logoLoadFailed()) {
+                <div class="h-10 w-10 rounded-lg bg-white/95 p-1 flex items-center justify-center shrink-0 ring-1 ring-white/20 shadow-xs overflow-hidden">
+                  <img
+                    [src]="authService.tenant()!.logoUrl!"
+                    [alt]="authService.tenant()?.name ?? 'Logo entreprise'"
+                    (error)="logoLoadFailed.set(true)"
+                    class="max-h-full max-w-full object-contain"
+                  />
+                </div>
+              } @else {
+                <div class="h-9 w-9 rounded-lg bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-400/25 flex items-center justify-center shrink-0">
+                  <lucide-icon [img]="Building2Icon" class="w-4 h-4" />
+                </div>
+              }
+              <div class="min-w-0 flex-1">
+                <p class="font-display font-semibold text-sm text-white truncate">
+                  {{ authService.tenant()?.name ?? '—' }}
+                </p>
+                <p class="mt-0.5 text-[11px] text-slate-400 money">
+                  TVA défaut {{ authService.tenant()?.defaultVatRate ?? 19 }}%
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -389,9 +408,18 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   protected readonly mobileMenuOpen = signal(false);
   protected readonly quickMenuOpen = signal(false);
   protected readonly notifMenuOpen = signal(false);
+  protected readonly logoLoadFailed = signal(false);
   private readonly currentUrl = signal(this.router.url);
 
   private navSub: Subscription | null = null;
+
+  constructor() {
+    effect(() => {
+      // Reset fallback error state whenever the tenant logo URL updates
+      this.authService.tenant()?.logoUrl;
+      this.logoLoadFailed.set(false);
+    });
+  }
 
   protected readonly navGroups: NavGroup[] = [
     {

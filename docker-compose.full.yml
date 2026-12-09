@@ -53,7 +53,10 @@ services:
       Smtp__PublicPortalBaseUrl: http://localhost:4200/portal
       Database__ApplyMigrationsOnStartup: "true"
       Database__SeedDemoData: "true"
+      Storage__UploadsPath: /app/uploads
       Cors__AllowedOrigins__0: http://localhost:4200
+    volumes:
+      - facturio_full_uploads:/app/uploads
     ports:
       - "5080:8080"
 
@@ -70,3 +73,4 @@ services:
 
 volumes:
   facturio_full_pgdata:
+  facturio_full_uploads:

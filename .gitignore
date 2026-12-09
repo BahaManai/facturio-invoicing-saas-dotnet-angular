@@ -12,6 +12,9 @@ docs/
 **/appsettings.Development.local.json
 **/appsettings.Local.json
 
+# Fichiers téléversés localement (logos entreprises)
+uploads/
+
 # ==============================================================================
 # .NET / C# / Visual Studio / Rider
 # ==============================================================================

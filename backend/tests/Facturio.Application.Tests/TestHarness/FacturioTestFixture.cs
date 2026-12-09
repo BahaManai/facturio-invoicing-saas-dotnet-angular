@@ -75,6 +75,42 @@ public sealed class FakeTenantNotificationService : ITenantNotificationService
     }
 }
 
+public sealed class InMemoryTenantLogoStorage : ITenantLogoStorage
+{
+    public Dictionary<string, StoredLogoFile> Files { get; } = new(StringComparer.Ordinal);
+
+    public Task<string> SaveAsync(
+        Guid tenantId,
+        byte[] content,
+        string fileExtension,
+        CancellationToken cancellationToken = default)
+    {
+        var ext = fileExtension.StartsWith('.') ? fileExtension.ToLowerInvariant() : "." + fileExtension.ToLowerInvariant();
+        var key = $"{tenantId:N}_{Guid.NewGuid():N}{ext}";
+        var contentType = ext switch
+        {
+            ".png" => "image/png",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".webp" => "image/webp",
+            _ => "application/octet-stream"
+        };
+        Files[key] = new StoredLogoFile(content.ToArray(), contentType);
+        return Task.FromResult(key);
+    }
+
+    public Task<StoredLogoFile?> ReadAsync(string storageKey, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Files.TryGetValue(storageKey, out var file) ? file : null);
+
+    public byte[]? TryReadBytes(string storageKey) =>
+        Files.TryGetValue(storageKey, out var file) ? file.Content : null;
+
+    public Task DeleteAsync(string storageKey, CancellationToken cancellationToken = default)
+    {
+        Files.Remove(storageKey);
+        return Task.CompletedTask;
+    }
+}
+
 public sealed class FacturioTestFixture : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -87,7 +123,8 @@ public sealed class FacturioTestFixture : IDisposable
     public IAuditService AuditService { get; }
     public IDocumentNumberGenerator DocumentNumberGenerator { get; }
     public IPublicTokenGenerator PublicTokenGenerator { get; } = new PublicTokenGenerator();
-    public IPdfDocumentGenerator PdfGenerator { get; } = new QuestPdfDocumentGenerator();
+    public InMemoryTenantLogoStorage LogoStorage { get; } = new();
+    public IPdfDocumentGenerator PdfGenerator { get; }
     public FakeEmailService EmailService { get; } = new();
     public IAiService AiService { get; } = new FallbackTestAiService();
     public FakeTenantNotificationService NotificationService { get; } = new();
@@ -120,6 +157,7 @@ public sealed class FacturioTestFixture : IDisposable
 
         AuditService = new AuditService(DbContext, Clock);
         DocumentNumberGenerator = new DocumentNumberGenerator(DbContext);
+        PdfGenerator = new QuestPdfDocumentGenerator(LogoStorage);
         OverdueScanner = new OverdueInvoiceScanner(
             DbContext, AiService, EmailService, Clock, NullLogger<OverdueInvoiceScanner>.Instance);
     }

@@ -20,12 +20,22 @@ public sealed record TenantDto(
     decimal StampDutyAmount,
     string? BankDetails,
     string? LegalFooterNote,
+    string? LogoUrl,
     bool IsActive,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);
 
 public static class TenantMappings
 {
+    public static string? BuildLogoUrl(this Tenant tenant)
+    {
+        if (string.IsNullOrWhiteSpace(tenant.LogoStorageKey))
+            return null;
+
+        var version = (tenant.LogoUpdatedAt ?? tenant.UpdatedAt).ToUnixTimeMilliseconds();
+        return $"/api/public/tenants/{tenant.Id}/logo?v={version}";
+    }
+
     public static TenantDto ToDto(this Tenant tenant) => new(
         tenant.Id,
         tenant.Name,
@@ -44,6 +54,7 @@ public static class TenantMappings
         tenant.StampDutyAmount,
         tenant.BankDetails,
         tenant.LegalFooterNote,
+        tenant.BuildLogoUrl(),
         tenant.IsActive,
         tenant.CreatedAt,
         tenant.UpdatedAt);

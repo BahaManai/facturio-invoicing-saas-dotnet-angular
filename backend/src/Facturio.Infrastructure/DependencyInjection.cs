@@ -7,6 +7,7 @@ using Facturio.Infrastructure.Services.Ai;
 using Facturio.Infrastructure.Services.Email;
 using Facturio.Infrastructure.Services.Jobs;
 using Facturio.Infrastructure.Services.Pdf;
+using Facturio.Infrastructure.Services.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,7 @@ public static class DependencyInjection
         services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
         services.Configure<AiOptions>(configuration.GetSection(AiOptions.SectionName));
         services.Configure<BackgroundJobsOptions>(configuration.GetSection(BackgroundJobsOptions.SectionName));
+        services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
 
         services.AddHttpClient(HybridAiService.HttpClientName);
 
@@ -32,6 +34,7 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, PasswordHasherService>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddSingleton<IPublicTokenGenerator, PublicTokenGenerator>();
+        services.AddSingleton<ITenantLogoStorage, LocalTenantLogoStorage>();
         services.AddSingleton<IPdfDocumentGenerator, QuestPdfDocumentGenerator>();
         services.AddScoped<IEmailService, MailKitEmailService>();
         services.AddScoped<IAiService, HybridAiService>();

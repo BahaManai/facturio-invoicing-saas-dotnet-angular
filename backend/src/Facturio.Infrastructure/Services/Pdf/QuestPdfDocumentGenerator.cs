@@ -8,7 +8,7 @@ using QuestPDF.Infrastructure;
 
 namespace Facturio.Infrastructure.Services.Pdf;
 
-public sealed class QuestPdfDocumentGenerator : IPdfDocumentGenerator
+public sealed class QuestPdfDocumentGenerator(ITenantLogoStorage? logoStorage = null) : IPdfDocumentGenerator
 {
     private static readonly CultureInfo FrenchCulture = CultureInfo.GetCultureInfo("fr-FR");
 
@@ -59,6 +59,7 @@ public sealed class QuestPdfDocumentGenerator : IPdfDocumentGenerator
             Notes: quote.Notes,
             Terms: quote.TermsAndConditions,
             Tenant: tenant,
+            TenantLogo: LoadTenantLogo(tenant),
             Client: quote.Client,
             Lines: lines);
 
@@ -101,10 +102,30 @@ public sealed class QuestPdfDocumentGenerator : IPdfDocumentGenerator
             Notes: invoice.Notes,
             Terms: null,
             Tenant: tenant,
+            TenantLogo: LoadTenantLogo(tenant),
             Client: invoice.Client,
             Lines: lines);
 
         return BuildPdf(model);
+    }
+
+    private Image? LoadTenantLogo(Tenant tenant)
+    {
+        if (logoStorage is null || string.IsNullOrWhiteSpace(tenant.LogoStorageKey))
+            return null;
+
+        var bytes = logoStorage.TryReadBytes(tenant.LogoStorageKey);
+        if (bytes is null || bytes.Length == 0)
+            return null;
+
+        try
+        {
+            return Image.FromBinaryData(bytes);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static byte[] BuildPdf(PrintableDocument doc)
@@ -135,6 +156,16 @@ public sealed class QuestPdfDocumentGenerator : IPdfDocumentGenerator
             {
                 row.RelativeItem().Column(left =>
                 {
+                    if (doc.TenantLogo is not null)
+                    {
+                        left.Item()
+                            .PaddingBottom(6)
+                            .MaxHeight(38)
+                            .MaxWidth(150)
+                            .Image(doc.TenantLogo)
+                            .FitArea();
+                    }
+
                     left.Item().Text(doc.Tenant.LegalName ?? doc.Tenant.Name)
                         .FontSize(16).SemiBold().FontColor(AccentColor);
 
@@ -464,6 +495,7 @@ public sealed class QuestPdfDocumentGenerator : IPdfDocumentGenerator
         string? Notes,
         string? Terms,
         Tenant Tenant,
+        Image? TenantLogo,
         Client Client,
         IReadOnlyList<PrintableLine> Lines);
 }

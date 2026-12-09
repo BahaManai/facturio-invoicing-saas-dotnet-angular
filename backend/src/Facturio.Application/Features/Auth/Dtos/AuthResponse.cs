@@ -1,3 +1,4 @@
+using Facturio.Application.Features.Tenants.Dtos;
 using Facturio.Domain.Entities;
 using Facturio.Domain.Enums;
 
@@ -16,7 +17,8 @@ public sealed record AuthTenantSummaryDto(
     Guid Id,
     string Name,
     string DefaultCurrency,
-    decimal DefaultVatRate);
+    decimal DefaultVatRate,
+    string? LogoUrl = null);
 
 public sealed record AuthResponse(
     string AccessToken,
@@ -44,5 +46,6 @@ public static class AuthMappings
         tenant.Id,
         tenant.Name,
         tenant.DefaultCurrency,
-        tenant.DefaultVatRate);
+        tenant.DefaultVatRate,
+        tenant.BuildLogoUrl());
 }

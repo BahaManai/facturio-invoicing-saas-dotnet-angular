@@ -27,6 +27,7 @@ public sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         builder.Property(t => t.StampDutyAmount).HasPrecision(18, 3);
         builder.Property(t => t.BankDetails).HasMaxLength(500);
         builder.Property(t => t.LegalFooterNote).HasMaxLength(500);
+        builder.Property(t => t.LogoStorageKey).HasMaxLength(260);
 
         builder.HasIndex(t => t.Email);
     }

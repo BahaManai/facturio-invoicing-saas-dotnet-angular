@@ -1,3 +1,4 @@
+using Facturio.Application.Features.Tenants.Dtos;
 using Facturio.Domain.Entities;
 using Facturio.Domain.Enums;
 
@@ -13,7 +14,8 @@ public sealed record PublicCompanyDto(
     string? City,
     string? Country,
     string? BankDetails,
-    string? LegalFooterNote);
+    string? LegalFooterNote,
+    string? LogoUrl = null);
 
 public sealed record PublicClientDto(
     string CompanyName,
@@ -85,7 +87,8 @@ public static class PublicPortalMappings
         tenant.City,
         tenant.Country,
         tenant.BankDetails,
-        tenant.LegalFooterNote);
+        tenant.LegalFooterNote,
+        tenant.BuildLogoUrl());
 
     public static PublicClientDto ToPublicClientDto(this Client client) => new(
         client.CompanyName,

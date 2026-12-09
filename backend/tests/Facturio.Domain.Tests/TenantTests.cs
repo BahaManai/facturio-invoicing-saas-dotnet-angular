@@ -72,4 +72,23 @@ public sealed class TenantTests
         Assert.Equal("INV", tenant.InvoicePrefix);
         Assert.Equal(45, tenant.DefaultPaymentTermsDays);
     }
+
+    [Fact]
+    public void SetLogo_AndRemoveLogo_ShouldUpdateAndClearLogoFields()
+    {
+        var tenant = Tenant.Create("Acme", "admin@acme.tn");
+        var now = new DateTimeOffset(2026, 12, 9, 14, 0, 0, TimeSpan.Zero);
+
+        tenant.SetLogo("tenant_logo_123.png", now);
+
+        Assert.Equal("tenant_logo_123.png", tenant.LogoStorageKey);
+        Assert.Equal(now, tenant.LogoUpdatedAt);
+
+        Assert.Throws<DomainException>(() => tenant.SetLogo("   ", now));
+
+        tenant.RemoveLogo();
+
+        Assert.Null(tenant.LogoStorageKey);
+        Assert.Null(tenant.LogoUpdatedAt);
+    }
 }

@@ -10,9 +10,9 @@ Application SaaS complète conçue 100 % *from scratch* avec **ASP.NET Core (.NE
 |---|---|
 | **Backend API** | `.NET 10`, ASP.NET Core Web API (`12` contrôleurs REST + `1` Hub SignalR), `MediatR 12`, `FluentValidation`, `ProblemDetails` RFC 9457, `Scalar.AspNetCore` (`/scalar/v1`) |
 | **Données & Multi-Tenant** | `EF Core 10`, `Npgsql` / **PostgreSQL 17** (`13` tables, Global Query Filters fail-closed par `TenantId`, Soft Delete, concurrence optimiste `xmin`, séquences atomiques) |
-| **PDF, E-mail & IA** | **QuestPDF** (PDF vectoriels devis & factures), **MailKit** → **Mailpit** (SMTP local + Web UI), `BackgroundService` de détection des impayés, `HybridAiService` (LLM configurable + moteur gradué déterministe) |
-| **Frontend SPA** | **Angular 21** (Standalone Components, Signals, Lazy Chunks), **Tailwind CSS v4**, **Lucide Angular**, `@microsoft/signalr`, polices *Plus Jakarta Sans / Inter (`tabular-nums`) / JetBrains Mono* |
-| **Tests & Conteneurisation** | **xUnit** (`32` tests Backend SQLite in-memory + Domain), **Vitest** (`9` tests Frontend), Dockerfiles multi-stage (`.NET 10` + `Nginx` SPA/WebSocket proxy) & `docker-compose.full.yml` |
+| **PDF, E-mail & IA** | **QuestPDF** (PDF vectoriels devis & factures avec **logo entreprise intégré**), **MailKit** → **Mailpit** (SMTP local + Web UI), `BackgroundService` de détection des impayés, `HybridAiService` (LLM configurable + moteur gradué déterministe), stockage sécurisé de logos (`ITenantLogoStorage` + validation *magic bytes*) |
+| **Frontend SPA** | **Angular 21** (Standalone Components, Signals, Lazy Chunks), **Tailwind CSS v4** (**Mode Sombre / Clair** natif persisté sans flash), **Lucide Angular**, `@microsoft/signalr`, polices *Plus Jakarta Sans / Inter (`tabular-nums`) / JetBrains Mono* |
+| **Tests & Conteneurisation** | **xUnit** (`35` tests Backend SQLite in-memory + Domain), **Vitest** (`13` tests Frontend / `9` suites), Dockerfiles multi-stage (`.NET 10` + `Nginx` SPA/WebSocket proxy) & `docker-compose.full.yml` (volumes PostgreSQL + uploads logos) |
 
 ---
 
@@ -26,18 +26,18 @@ Facturio/
 │   ├── src/
 │   │   ├── Facturio.Domain/           # 10+ entités métier, calculateur HT/TVA/TTC, machines à états
 │   │   ├── Facturio.Application/      # CQRS MediatR, validateurs FluentValidation, DTOs & contrats
-│   │   ├── Facturio.Infrastructure/   # EF Core 10, Multi-Tenant Filters, QuestPDF, MailKit, IA, Jobs, DemoDataSeeder
+│   │   ├── Facturio.Infrastructure/   # EF Core 10, Multi-Tenant Filters, QuestPDF, MailKit, IA, Jobs, LocalTenantLogoStorage, DemoDataSeeder
 │   │   └── Facturio.Api/              # 12 Contrôleurs REST, NotificationsHub SignalR, Scalar OpenAPI, GlobalExceptionHandler
 │   └── tests/
-│       ├── Facturio.Domain.Tests/     # 16 tests unitaires métier (calculs, verrouillage, cycles de vie)
-│       └── Facturio.Application.Tests/# 16 tests intégration (Multi-Tenant, Facturation, PDF, Relances, Portail, Seeder)
+│       ├── Facturio.Domain.Tests/     # 17 tests unitaires métier (calculs, verrouillage, logo, cycles de vie)
+│       └── Facturio.Application.Tests/# 18 tests intégration (Multi-Tenant, Facturation, PDF+Logo, Relances, Portail, Seeder)
 ├── frontend/
 │   ├── Dockerfile                     # Multi-stage Node 22 Angular 21 -> Nginx Alpine
 │   ├── nginx.conf                     # SPA fallback + reverse proxy /api/ et WebSockets /hubs/
 │   └── src/app/
-│       ├── core/                      # Auth JWT + auto-refresh, guards, intercepteur, services API & SignalR, calculs
-│       ├── layout/                    # Shell Midnight Ledger (sidebar groupée, topbar sticky, centre de notifications, toasts)
-│       ├── shared/components/         # FacturioLogo SVG, SlideOverDrawer, LifecycleStepper, AnimatedMoney, StatusBadge
+│       ├── core/                      # Auth JWT + auto-refresh, ThemeService, ConfirmDialogService, guards, intercepteur, services API & SignalR, validations
+│       ├── layout/                    # Shell Midnight Ledger (sidebar + logo entreprise, topbar sticky, toggle Dark/Light, notifications, toasts)
+│       ├── shared/components/         # FacturioLogo SVG, ThemeToggle, ConfirmDialog, SlideOverDrawer, LifecycleStepper, AnimatedMoney, StatusBadge
 │       └── features/                  # Auth Split-Screen, Dashboard KPI, Clients, Catalogue, Devis, Factures & Paiements, Relances IA, Paramètres, Portail Public
 ├── docker-compose.yml                 # Mode Dev léger : PostgreSQL 17 (port 5434) + Mailpit (1025 / 8025)
 └── docker-compose.full.yml            # Mode Full-Stack 4 services : PostgreSQL + Mailpit + API .NET 10 + Web Nginx
@@ -48,7 +48,8 @@ Facturio/
 ## Fonctionnalités clés
 
 - **Multi-Tenant natif (Fail-Closed) & RBAC** : isolation stricte par `TenantId` via EF Core Global Query Filters, rôles `TenantAdmin` et `Staff`, JWT Access + Refresh Token avec rotation, Soft Delete et Journal d'Audit en **Timeline visuelle**.
-- **Design System « Modern FinTech » & Micro-Interactions** : authentification **Split-Screen**, sidebar **Midnight Ledger** + **topbar translucide sticky** (`+ Nouveau`, centre de notifications), compteurs KPI animés (`tabular-nums`), graphique 6 mois avec barres animées et tooltips, **Slide-Over Drawers** (Clients, Catalogue, Équipe), **Skeleton Shimmer** et respect natif de `prefers-reduced-motion`.
+- **Design System « Modern FinTech », Mode Sombre / Clair & UX Temps Réel** : authentification **Split-Screen**, sidebar **Midnight Ledger** + **topbar translucide sticky** (`+ Nouveau`, toggle **Soleil/Lune** persisté sans flash, centre de notifications), recherche temps réel (`debounce 300ms` + `switchMap`), modales de confirmation **`ConfirmDialog`**, **Slide-Over Drawers** plein écran (Clients, Catalogue, Équipe), validations client inline symétriques à FluentValidation, compteurs KPI animés (`tabular-nums`), graphique 6 mois et **Skeleton Shimmer**.
+- **Logo Entreprise Multi-Tenant (Marque Blanche & PDF)** : upload sécurisé en glisser-déposer (`PNG`, `JPEG`, `WebP` `<= 2 Mo` vérifiés par *magic bytes* côté serveur) dans **Paramètres**, diffusé instantanément dans la **Sidebar**, l'**Aperçu En-tête PDF**, le **Portail Client Public** et intégré automatiquement dans l'en-tête des **devis et factures PDF QuestPDF**.
 - **Cycle commercial complet** : Clients (avatars initiales) → Catalogue Produits/Services (toggle actif/inactif) → **Devis multi-lignes** avec **récapitulatif financier sticky** (HT, remises %, TVA ventilée par taux, TTC en temps réel) et **Stepper visuel de cycle de vie** → envoi PDF par e-mail → signature sur le Portail Client → **conversion en facture en 1 clic**.
 - **Conformité comptable & Encaissements** : numérotation séquentielle atomique (`DEV-YYYY-NNNN`, `FAC-YYYY-NNNN`), **verrouillage comptable (`LockedAt`)**, timbre fiscal configurable (`TND`/`EUR`/`USD`), paiements partiels et totaux protégés par `xmin` avec jauge d'encaissement animée, PDF vectoriels **QuestPDF**.
 - **Relances impayés graduées + IA hybride** : détection automatique via `BackgroundService` + scan manuel `TenantAdmin`, cartes **style aperçu e-mail** avec **barre d'escalade visuelle** (`J+3 Amiable → J+15 Formelle → J+30 Mise en demeure`), puce pièce jointe PDF et validation/édition humaine avant envoi **MailKit**.
@@ -118,18 +119,18 @@ docker compose -f docker-compose.full.yml up -d --build
 | `/app/quotes` · `/app/quotes/new` · `/app/quotes/:id` | Connecté | Devis multi-lignes, résumé sticky, PDF, Portail Client & conversion en facture |
 | `/app/invoices` · `/app/invoices/new` · `/app/invoices/:id` | Connecté | Factures verrouillées, PDF, e-mail, relance IA & suivi des paiements |
 | `/app/reminders` | Connecté | Scan impayés, escalade graduée `J+3/J+15/J+30`, édition & envoi avec PDF |
-| `/app/settings` | Connecté | Profil fiscal + aperçu PDF en direct, Équipe RBAC & Timeline Journal d'Audit |
+| `/app/settings` | Connecté | Logo entreprise (drag & drop), profil fiscal + aperçu PDF en direct, Équipe RBAC & Timeline Audit |
 
 ---
 
 ## Tests & Validation
 
 ```powershell
-# Backend (.NET 10 + xUnit — 32 tests : 16 Domain + 16 Application)
+# Backend (.NET 10 + xUnit — 35 tests : 17 Domain + 18 Application)
 dotnet build backend/Facturio.sln
 dotnet test backend/Facturio.sln
 
-# Frontend (Angular 21 + Vitest — 6 fichiers / 9 tests, build 0 warning)
+# Frontend (Angular 21 + Vitest — 9 fichiers / 13 tests, build 0 warning)
 npm --prefix frontend run build
 npm --prefix frontend test -- --watch=false
 ```

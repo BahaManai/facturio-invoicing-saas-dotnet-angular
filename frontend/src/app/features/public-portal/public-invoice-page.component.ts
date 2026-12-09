@@ -55,6 +55,15 @@ import { ThemeToggleComponent } from '../../shared/components/theme-toggle.compo
             <!-- Header -->
             <div class="p-6 sm:p-9 bg-[#0b1120] bg-ledger-grid text-white flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
               <div class="space-y-1.5">
+                @if (inv.company.logoUrl) {
+                  <div class="mb-3 inline-flex items-center rounded-xl bg-white/95 px-3 py-2 shadow-xs">
+                    <img
+                      [src]="inv.company.logoUrl"
+                      [alt]="inv.company.legalName || inv.company.name"
+                      class="h-9 max-w-[160px] object-contain"
+                    />
+                  </div>
+                }
                 <div class="inline-flex items-center gap-2 text-indigo-300 text-xs font-bold uppercase tracking-wider">
                   <lucide-icon [img]="Building2Icon" class="w-4 h-4" />
                   <span>{{ inv.company.legalName || inv.company.name }}</span>

@@ -22,6 +22,7 @@ export interface AuthTenantSummary {
   name: string;
   defaultCurrency: string;
   defaultVatRate: number;
+  logoUrl?: string | null;
 }
 
 export interface AuthResponse {
@@ -71,6 +72,7 @@ export interface TenantProfile {
   stampDutyAmount: number;
   bankDetails: string | null;
   legalFooterNote: string | null;
+  logoUrl: string | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -451,6 +453,7 @@ export interface PublicCompany {
   country: string | null;
   bankDetails: string | null;
   legalFooterNote: string | null;
+  logoUrl: string | null;
 }
 
 export interface PublicClient {

@@ -22,6 +22,16 @@ export class SettingsService {
     return this.http.put<TenantProfile>('/api/tenants/current', req);
   }
 
+  uploadLogo(file: File): Observable<TenantProfile> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<TenantProfile>('/api/tenants/current/logo', formData);
+  }
+
+  deleteLogo(): Observable<TenantProfile> {
+    return this.http.delete<TenantProfile>('/api/tenants/current/logo');
+  }
+
   getUsers(): Observable<TeamUser[]> {
     return this.http.get<TeamUser[]>('/api/users');
   }

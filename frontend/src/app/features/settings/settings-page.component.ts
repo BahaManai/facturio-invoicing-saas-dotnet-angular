@@ -8,11 +8,15 @@ import {
   ChevronRight,
   FileText,
   History,
+  ImagePlus,
   Landmark,
+  Loader2,
   LucideAngularModule,
   Plus,
   Save,
   ShieldCheck,
+  Trash2,
+  Upload,
   Users,
 } from 'lucide-angular';
 import { AuthService } from '../../core/auth/auth.service';
@@ -22,6 +26,7 @@ import {
   UserRole,
   extractApiErrorMessage,
 } from '../../core/models/api.models';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { NotificationsService } from '../../core/services/notifications.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { formatMoney } from '../../core/utils/format.utils';
@@ -107,12 +112,106 @@ type SettingsTab = 'company' | 'team' | 'audit';
         }
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <form
-            [formGroup]="tenantForm"
-            (ngSubmit)="onSaveTenant()"
-            novalidate
-            class="lg:col-span-8 card-fintech rounded-2xl p-6 space-y-6"
-          >
+          <div class="lg:col-span-8 space-y-6">
+            <!-- Company Logo Upload Card -->
+            <div class="card-fintech rounded-2xl p-6">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Logo de l'entreprise
+                  </h2>
+                  <p class="mt-1 text-xs text-slate-500">
+                    Affiché dans la barre de navigation, le Portail Client public et l'en-tête de vos devis &amp; factures PDF.
+                  </p>
+                </div>
+
+                @if (authService.isAdmin() && tenantLogoUrl()) {
+                  <button
+                    type="button"
+                    (click)="onDeleteLogo()"
+                    [disabled]="deletingLogo() || uploadingLogo()"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/70 dark:bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 disabled:opacity-50 transition-colors cursor-pointer self-start sm:self-center"
+                  >
+                    <lucide-icon [img]="deletingLogo() ? Loader2Icon : Trash2Icon" [class]="deletingLogo() ? 'w-3.5 h-3.5 animate-spin' : 'w-3.5 h-3.5'" />
+                    <span>Supprimer</span>
+                  </button>
+                }
+              </div>
+
+              @if (logoError()) {
+                <div class="mt-3 flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 ring-1 ring-rose-200">
+                  <lucide-icon [img]="AlertCircleIcon" class="w-4 h-4 mt-0.5 shrink-0" />
+                  <span>{{ logoError() }}</span>
+                </div>
+              }
+
+              <div class="mt-4 flex flex-col sm:flex-row items-center gap-5">
+                <!-- Preview Box -->
+                <div class="h-24 w-36 rounded-2xl bg-white dark:bg-white/95 ring-1 ring-slate-200/90 dark:ring-slate-700 p-3 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+                  @if (tenantLogoUrl(); as logoUrl) {
+                    <img
+                      [src]="logoUrl"
+                      alt="Logo de l'entreprise"
+                      class="max-h-full max-w-full object-contain"
+                    />
+                  } @else {
+                    <div class="flex flex-col items-center gap-1 text-slate-400">
+                      <lucide-icon [img]="ImagePlusIcon" class="w-6 h-6" />
+                      <span class="text-[10px] font-medium">Aucun logo</span>
+                    </div>
+                  }
+                </div>
+
+                @if (authService.isAdmin()) {
+                  <label
+                    (dragover)="onLogoDragOver($event)"
+                    (dragleave)="isDraggingLogo.set(false)"
+                    (drop)="onLogoDrop($event)"
+                    class="flex-1 w-full rounded-2xl border-2 border-dashed px-4 py-5 text-center transition-all cursor-pointer"
+                    [class]="
+                      isDraggingLogo()
+                        ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 hover:border-indigo-400 hover:bg-indigo-50/30 dark:hover:bg-slate-800/70'
+                    "
+                  >
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      (change)="onLogoFileSelected($event)"
+                      [disabled]="uploadingLogo()"
+                      class="sr-only"
+                    />
+                    <div class="flex flex-col items-center gap-1.5">
+                      @if (uploadingLogo()) {
+                        <lucide-icon [img]="Loader2Icon" class="w-5 h-5 text-indigo-500 animate-spin" />
+                        <span class="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                          Téléversement en cours...
+                        </span>
+                      } @else {
+                        <lucide-icon [img]="UploadIcon" class="w-5 h-5 text-indigo-500" />
+                        <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          Cliquez pour importer ou glissez-déposez un logo
+                        </span>
+                        <span class="text-[11px] text-slate-500">
+                          Formats acceptés : PNG, JPEG, WebP · Taille maximale 2 Mo
+                        </span>
+                      }
+                    </div>
+                  </label>
+                } @else {
+                  <p class="text-xs text-slate-500 flex-1">
+                    Seul un administrateur (<strong>TenantAdmin</strong>) peut téléverser ou supprimer le logo de l'entreprise.
+                  </p>
+                }
+              </div>
+            </div>
+
+            <form
+              [formGroup]="tenantForm"
+              (ngSubmit)="onSaveTenant()"
+              novalidate
+              class="card-fintech rounded-2xl p-6 space-y-6"
+            >
             <div>
               <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
                 1. Identité &amp; Coordonnées
@@ -312,6 +411,7 @@ type SettingsTab = 'company' | 'team' | 'audit';
               </div>
             }
           </form>
+          </div>
 
           <!-- Live Document Header Preview Card -->
           <div class="lg:col-span-4 lg:sticky lg:top-24">
@@ -325,6 +425,15 @@ type SettingsTab = 'company' | 'team' | 'audit';
               </div>
               <div class="p-5 space-y-4 text-xs">
                 <div class="space-y-1">
+                  @if (tenantLogoUrl(); as logoUrl) {
+                    <div class="mb-2.5 inline-flex items-center rounded-xl bg-white dark:bg-white/95 p-2 ring-1 ring-slate-200/80">
+                      <img
+                        [src]="logoUrl"
+                        alt="Aperçu logo PDF"
+                        class="h-9 max-w-[140px] object-contain"
+                      />
+                    </div>
+                  }
                   <p class="font-display text-base font-bold text-slate-900">
                     {{ tenantForm.controls.legalName.value || tenantForm.controls.name.value || 'Votre Entreprise' }}
                   </p>
@@ -649,6 +758,7 @@ export class SettingsPageComponent implements OnInit {
   protected readonly authService = inject(AuthService);
   private readonly settingsService = inject(SettingsService);
   private readonly notifications = inject(NotificationsService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly fb = inject(FormBuilder);
 
   protected readonly Building2Icon = Building2;
@@ -662,9 +772,18 @@ export class SettingsPageComponent implements OnInit {
   protected readonly AlertCircleIcon = AlertCircle;
   protected readonly ChevronLeftIcon = ChevronLeft;
   protected readonly ChevronRightIcon = ChevronRight;
+  protected readonly ImagePlusIcon = ImagePlus;
+  protected readonly UploadIcon = Upload;
+  protected readonly Trash2Icon = Trash2;
+  protected readonly Loader2Icon = Loader2;
 
   protected readonly activeTab = signal<SettingsTab>('company');
   protected readonly savingTenant = signal(false);
+  protected readonly tenantLogoUrl = signal<string | null>(null);
+  protected readonly uploadingLogo = signal(false);
+  protected readonly deletingLogo = signal(false);
+  protected readonly isDraggingLogo = signal(false);
+  protected readonly logoError = signal<string | null>(null);
   protected readonly savingUser = signal(false);
   protected readonly showCreateUser = signal(false);
   protected readonly users = signal<TeamUser[]>([]);
@@ -776,6 +895,7 @@ export class SettingsPageComponent implements OnInit {
   private loadTenantProfile(): void {
     this.settingsService.getCurrentTenant().subscribe({
       next: (tenant) => {
+        this.tenantLogoUrl.set(tenant.logoUrl);
         this.tenantForm.patchValue({
           name: tenant.name,
           legalName: tenant.legalName ?? '',
@@ -796,6 +916,99 @@ export class SettingsPageComponent implements OnInit {
         });
       },
       error: (err) => this.errorMessage.set(extractApiErrorMessage(err)),
+    });
+  }
+
+  protected onLogoDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (this.authService.isAdmin() && !this.uploadingLogo()) {
+      this.isDraggingLogo.set(true);
+    }
+  }
+
+  protected onLogoDrop(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDraggingLogo.set(false);
+    if (!this.authService.isAdmin() || this.uploadingLogo()) return;
+
+    const file = event.dataTransfer?.files?.[0];
+    if (file) {
+      this.uploadLogoFile(file);
+    }
+  }
+
+  protected onLogoFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) {
+      this.uploadLogoFile(file);
+    }
+  }
+
+  private uploadLogoFile(file: File): void {
+    this.logoError.set(null);
+
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      this.logoError.set('Format non supporté. Sélectionnez une image PNG, JPEG ou WebP.');
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      this.logoError.set('Le fichier dépasse la limite autorisée de 2 Mo.');
+      return;
+    }
+
+    this.uploadingLogo.set(true);
+    this.settingsService.uploadLogo(file).subscribe({
+      next: (tenant) => {
+        this.uploadingLogo.set(false);
+        this.tenantLogoUrl.set(tenant.logoUrl);
+        this.authService.loadMe().subscribe();
+        this.notifications.notifyLocal(
+          'Logo entreprise mis à jour',
+          'Votre logo apparaît désormais dans la barre latérale, le Portail Client et les PDF.',
+        );
+      },
+      error: (err) => {
+        this.uploadingLogo.set(false);
+        this.logoError.set(extractApiErrorMessage(err));
+      },
+    });
+  }
+
+  protected async onDeleteLogo(): Promise<void> {
+    if (!this.authService.isAdmin() || !this.tenantLogoUrl() || this.deletingLogo()) return;
+
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Supprimer le logo de l’entreprise ?',
+      message:
+        'Le logo sera retiré de la barre de navigation, du Portail Client et des prochains devis & factures PDF.',
+      confirmLabel: 'Supprimer le logo',
+      cancelLabel: 'Annuler',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+
+    this.deletingLogo.set(true);
+    this.logoError.set(null);
+    this.settingsService.deleteLogo().subscribe({
+      next: (tenant) => {
+        this.deletingLogo.set(false);
+        this.tenantLogoUrl.set(tenant.logoUrl);
+        this.authService.loadMe().subscribe();
+        this.notifications.notifyLocal(
+          'Logo supprimé',
+          'Le logo de l’entreprise a été retiré avec succès.',
+        );
+      },
+      error: (err) => {
+        this.deletingLogo.set(false);
+        this.logoError.set(extractApiErrorMessage(err));
+      },
     });
   }
 

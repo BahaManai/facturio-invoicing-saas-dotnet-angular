@@ -4,6 +4,7 @@ using Facturio.Application.Features.PublicPortal.Queries.GetPublicInvoice;
 using Facturio.Application.Features.PublicPortal.Queries.GetPublicInvoicePdf;
 using Facturio.Application.Features.PublicPortal.Queries.GetPublicQuote;
 using Facturio.Application.Features.PublicPortal.Queries.GetPublicQuotePdf;
+using Facturio.Application.Features.PublicPortal.Queries.GetPublicTenantLogo;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -81,6 +82,16 @@ public sealed class PublicPortalController(ISender sender) : ControllerBase
     {
         var pdf = await sender.Send(new GetPublicInvoicePdfQuery(token), cancellationToken);
         return File(pdf.Content, pdf.ContentType, pdf.FileName);
+    }
+
+    [HttpGet("tenants/{tenantId:guid}/logo")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetTenantLogo(Guid tenantId, CancellationToken cancellationToken)
+    {
+        var logo = await sender.Send(new GetPublicTenantLogoQuery(tenantId), cancellationToken);
+        Response.Headers.CacheControl = "public, max-age=86400";
+        return File(logo.Content, logo.ContentType);
     }
 }
 
